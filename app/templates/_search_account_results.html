@@ -1,0 +1,18 @@
+{% from "_icons.html" import platform_icon %}
+{% for result in results %}
+<button
+  type="button"
+  class="search-account-item w-full flex items-center gap-2 px-2 py-1.5 text-left hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
+  data-platform="{{ result.platform }}"
+  data-account-name="{{ result.display_name }}"
+  data-url="{{ result.url }}"
+>
+  {{ platform_icon(result.platform, "w-3.5 h-3.5 fill-ink dark:fill-stone shrink-0") }}
+  <span class="text-xs text-charcoal dark:text-cloud truncate flex-1 min-w-0">{{ result.display_name }}</span>
+  <span class="text-[0.65rem] text-ink dark:text-stone shrink-0">{{ result.followers }}</span>
+</button>
+{% else %}
+{% if query %}
+<p class="text-xs text-ink dark:text-stone px-2 py-1.5">查無結果</p>
+{% endif %}
+{% endfor %}

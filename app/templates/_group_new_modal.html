@@ -1,0 +1,32 @@
+{% from "_icons.html" import close_icon %}
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 dark:bg-black/60" onclick="if (event.target === this) document.getElementById('modal-root').innerHTML=''">
+  <div class="bg-white dark:bg-neutral-900 border-2 border-cloud dark:border-neutral-700 w-full max-w-sm mx-4 p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base text-charcoal dark:text-cloud">新增分組</h2>
+      <button type="button" aria-label="關閉" onclick="document.getElementById('modal-root').innerHTML=''">
+        {{ close_icon("w-4 h-4 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+      </button>
+    </div>
+    <form hx-post="/watchlist/groups" class="flex flex-col gap-4">
+      <div>
+        <label class="text-xs text-ink dark:text-stone block mb-1">分組名稱</label>
+        <input
+          type="text"
+          name="name"
+          required
+          class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm px-2 py-1.5 focus:outline-none"
+        >
+      </div>
+      <div>
+        <label class="text-xs text-ink dark:text-stone block mb-1">卡片背景圖網址(選填)</label>
+        <input
+          type="url"
+          name="pic"
+          placeholder="留空則顯示成員頭像堆疊"
+          class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm px-2 py-1.5 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+        >
+      </div>
+      <button type="submit" class="self-start border-2 border-charcoal dark:border-cloud px-4 py-1.5 text-sm text-charcoal dark:text-cloud hover:bg-cream dark:hover:bg-neutral-700 transition-colors">建立</button>
+    </form>
+  </div>
+</div>

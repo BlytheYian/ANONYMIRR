@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import platform_icon %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-sm text-charcoal dark:text-cloud mb-4">收藏</h1>
+
+  <div id="favorites-list" class="flex flex-col gap-4">
+    {% for entry in entries %}
+    <a
+      href="{{ '/video/' + entry.id|string if entry.type == 'video' else '/post/' + entry.id|string }}"
+      class="favorite-entry hidden bg-white dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 p-4 flex-col gap-2"
+      data-item-type="{{ entry.type }}"
+      data-item-id="{{ entry.id }}"
+    >
+      <div class="flex items-center gap-2">
+        <span class="w-10 h-10 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-sm text-charcoal dark:text-cloud shrink-0">{{ entry.author[0] }}</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm text-charcoal dark:text-cloud truncate">{{ entry.author }}</p>
+          <p class="text-xs text-ink dark:text-stone">{{ entry.published_at }}</p>
+        </div>
+        {{ platform_icon(entry.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
+      </div>
+      {% if entry.type == 'video' %}
+      <div class="aspect-video bg-mist dark:bg-neutral-700 border-2 border-cloud dark:border-neutral-700 flex items-center px-3">
+        <p class="text-sm text-charcoal dark:text-cloud line-clamp-2">{{ entry.title }}</p>
+      </div>
+      {% else %}
+      <p class="text-sm text-charcoal dark:text-cloud">{{ entry.content }}</p>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  <p id="favorites-empty" class="hidden text-xs text-ink dark:text-stone">目前沒有收藏的內容。</p>
+</div>
+
+<script>
+  (function () {
+    const entries = document.querySelectorAll(".favorite-entry");
+    const empty = document.getElementById("favorites-empty");
+    let visibleCount = 0;
+
+    entries.forEach((entry) => {
+      const collected = window.Collections.isCollected(entry.dataset.itemType, entry.dataset.itemId);
+      entry.classList.toggle("hidden", !collected);
+      entry.classList.toggle("flex", collected);
+      if (collected) visibleCount += 1;
+    });
+
+    empty.classList.toggle("hidden", visibleCount > 0);
+  })();
+</script>
+{% endblock %}

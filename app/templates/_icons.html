@@ -1,0 +1,314 @@
+{% macro platform_icon(platform, cls="w-4 h-4") %}
+{% if platform == 'YouTube' %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="1" height="1"/>
+  <rect x="1" y="1" width="2" height="1"/>
+  <rect x="1" y="2" width="3" height="1"/>
+  <rect x="1" y="3" width="4" height="1"/>
+  <rect x="1" y="4" width="4" height="1"/>
+  <rect x="1" y="5" width="3" height="1"/>
+  <rect x="1" y="6" width="2" height="1"/>
+  <rect x="1" y="7" width="1" height="1"/>
+</svg>
+{% elif platform == 'Bilibili' %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="1" height="1"/>
+  <rect x="6" y="0" width="1" height="1"/>
+  <rect x="2" y="1" width="1" height="1"/>
+  <rect x="5" y="1" width="1" height="1"/>
+  <rect x="1" y="2" width="6" height="1"/>
+  <rect x="1" y="3" width="1" height="1"/>
+  <rect x="6" y="3" width="1" height="1"/>
+  <rect x="1" y="4" width="1" height="1"/>
+  <rect x="3" y="4" width="1" height="1"/>
+  <rect x="4" y="4" width="1" height="1"/>
+  <rect x="6" y="4" width="1" height="1"/>
+  <rect x="1" y="5" width="1" height="1"/>
+  <rect x="6" y="5" width="1" height="1"/>
+  <rect x="1" y="6" width="6" height="1"/>
+</svg>
+{% elif platform == 'Twitch' %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="6" height="1"/>
+  <rect x="1" y="1" width="6" height="1"/>
+  <rect x="1" y="2" width="6" height="1"/>
+  <rect x="1" y="3" width="6" height="1"/>
+  <rect x="1" y="4" width="6" height="1"/>
+  <rect x="1" y="5" width="6" height="1"/>
+  <rect x="2" y="6" width="2" height="1"/>
+</svg>
+{% elif platform == 'TikTok' %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="4" y="0" width="1" height="1"/>
+  <rect x="4" y="1" width="2" height="1"/>
+  <rect x="4" y="2" width="1" height="1"/>
+  <rect x="4" y="3" width="1" height="1"/>
+  <rect x="4" y="4" width="1" height="1"/>
+  <rect x="2" y="5" width="3" height="1"/>
+  <rect x="1" y="6" width="1" height="1"/>
+  <rect x="4" y="6" width="1" height="1"/>
+  <rect x="1" y="7" width="3" height="1"/>
+  <rect x="4" y="7" width="1" height="1"/>
+</svg>
+{% endif %}
+{% endmacro %}
+
+{% macro settings_icon(cls="w-5 h-5 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="1"/>
+  <rect x="3" y="7" width="2" height="1"/>
+  <rect x="0" y="3" width="1" height="2"/>
+  <rect x="7" y="3" width="1" height="2"/>
+  <rect x="1" y="1" width="1" height="1"/>
+  <rect x="6" y="1" width="1" height="1"/>
+  <rect x="1" y="6" width="1" height="1"/>
+  <rect x="6" y="6" width="1" height="1"/>
+  <rect x="2" y="2" width="4" height="1"/>
+  <rect x="2" y="5" width="4" height="1"/>
+  <rect x="2" y="3" width="1" height="2"/>
+  <rect x="5" y="3" width="1" height="2"/>
+</svg>
+{% endmacro %}
+
+{% macro search_icon(cls="w-4 h-4 fill-ink dark:fill-stone") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="3" height="1"/>
+  <rect x="0" y="1" width="1" height="1"/>
+  <rect x="4" y="1" width="1" height="1"/>
+  <rect x="0" y="2" width="1" height="1"/>
+  <rect x="4" y="2" width="1" height="1"/>
+  <rect x="1" y="3" width="3" height="1"/>
+  <rect x="4" y="4" width="1" height="1"/>
+  <rect x="5" y="5" width="1" height="1"/>
+  <rect x="6" y="6" width="1" height="1"/>
+  <rect x="7" y="7" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro pencil_icon(cls="w-4 h-4 fill-ink dark:fill-stone") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="6" y="0" width="1" height="1"/>
+  <rect x="5" y="1" width="2" height="1"/>
+  <rect x="4" y="2" width="1" height="1"/>
+  <rect x="3" y="3" width="1" height="1"/>
+  <rect x="2" y="4" width="1" height="1"/>
+  <rect x="1" y="5" width="1" height="1"/>
+  <rect x="0" y="6" width="1" height="1"/>
+  <rect x="0" y="7" width="3" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro check_icon(cls="w-4 h-4 fill-ink dark:fill-stone") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="0" y="4" width="1" height="1"/>
+  <rect x="1" y="5" width="1" height="1"/>
+  <rect x="2" y="6" width="1" height="1"/>
+  <rect x="3" y="5" width="1" height="1"/>
+  <rect x="4" y="4" width="1" height="1"/>
+  <rect x="5" y="3" width="1" height="1"/>
+  <rect x="6" y="2" width="1" height="1"/>
+  <rect x="7" y="1" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro chevron_icon(direction, cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+{% if direction == 'left' %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="5" y="1" width="1" height="1"/>
+  <rect x="4" y="2" width="1" height="1"/>
+  <rect x="3" y="3" width="1" height="1"/>
+  <rect x="3" y="4" width="1" height="1"/>
+  <rect x="4" y="5" width="1" height="1"/>
+  <rect x="5" y="6" width="1" height="1"/>
+</svg>
+{% else %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="2" y="1" width="1" height="1"/>
+  <rect x="3" y="2" width="1" height="1"/>
+  <rect x="4" y="3" width="1" height="1"/>
+  <rect x="4" y="4" width="1" height="1"/>
+  <rect x="3" y="5" width="1" height="1"/>
+  <rect x="2" y="6" width="1" height="1"/>
+</svg>
+{% endif %}
+{% endmacro %}
+
+{% macro grid_view_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="3" height="3"/>
+  <rect x="5" y="0" width="3" height="3"/>
+  <rect x="0" y="5" width="3" height="3"/>
+  <rect x="5" y="5" width="3" height="3"/>
+</svg>
+{% endmacro %}
+
+{% macro single_view_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="8" height="8"/>
+</svg>
+{% endmacro %}
+
+{% macro info_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="1" width="6" height="1"/>
+  <rect x="1" y="3" width="6" height="1"/>
+  <rect x="1" y="5" width="4" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro eye_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="3" width="1" height="1"/>
+  <rect x="2" y="2" width="1" height="1"/>
+  <rect x="3" y="1" width="2" height="1"/>
+  <rect x="5" y="2" width="1" height="1"/>
+  <rect x="6" y="3" width="1" height="1"/>
+  <rect x="1" y="4" width="1" height="1"/>
+  <rect x="2" y="5" width="1" height="1"/>
+  <rect x="3" y="6" width="2" height="1"/>
+  <rect x="5" y="5" width="1" height="1"/>
+  <rect x="6" y="4" width="1" height="1"/>
+  <rect x="3" y="3" width="2" height="2"/>
+</svg>
+{% endmacro %}
+
+{% macro heart_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="1" width="2" height="1"/>
+  <rect x="4" y="1" width="2" height="1"/>
+  <rect x="0" y="2" width="7" height="1"/>
+  <rect x="0" y="3" width="7" height="1"/>
+  <rect x="1" y="4" width="5" height="1"/>
+  <rect x="2" y="5" width="3" height="1"/>
+  <rect x="3" y="6" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro download_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="3"/>
+  <rect x="1" y="3" width="6" height="1"/>
+  <rect x="2" y="4" width="4" height="1"/>
+  <rect x="3" y="5" width="2" height="1"/>
+  <rect x="0" y="7" width="8" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro download_icon_outline(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="3"/>
+  <rect x="1" y="3" width="1" height="1"/>
+  <rect x="6" y="3" width="1" height="1"/>
+  <rect x="2" y="4" width="1" height="1"/>
+  <rect x="5" y="4" width="1" height="1"/>
+  <rect x="3" y="5" width="2" height="1"/>
+  <rect x="0" y="7" width="8" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro bookmark_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="5" height="1"/>
+  <rect x="1" y="1" width="5" height="1"/>
+  <rect x="1" y="2" width="5" height="1"/>
+  <rect x="1" y="3" width="5" height="1"/>
+  <rect x="1" y="4" width="5" height="1"/>
+  <rect x="2" y="5" width="3" height="1"/>
+  <rect x="3" y="6" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro bookmark_icon_outline(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="0" width="5" height="1"/>
+  <rect x="1" y="1" width="1" height="1"/>
+  <rect x="5" y="1" width="1" height="1"/>
+  <rect x="1" y="2" width="1" height="1"/>
+  <rect x="5" y="2" width="1" height="1"/>
+  <rect x="1" y="3" width="1" height="1"/>
+  <rect x="5" y="3" width="1" height="1"/>
+  <rect x="1" y="4" width="1" height="1"/>
+  <rect x="5" y="4" width="1" height="1"/>
+  <rect x="2" y="5" width="1" height="1"/>
+  <rect x="4" y="5" width="1" height="1"/>
+  <rect x="3" y="6" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro comment_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="1" y="1" width="6" height="1"/>
+  <rect x="1" y="2" width="1" height="1"/>
+  <rect x="6" y="2" width="1" height="1"/>
+  <rect x="1" y="3" width="1" height="1"/>
+  <rect x="6" y="3" width="1" height="1"/>
+  <rect x="1" y="4" width="6" height="1"/>
+  <rect x="2" y="5" width="2" height="1"/>
+  <rect x="2" y="6" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro chart_icon(cls="w-4 h-4 fill-charcoal dark:fill-cloud") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="0" y="6" width="1" height="2"/>
+  <rect x="2" y="4" width="1" height="4"/>
+  <rect x="4" y="2" width="1" height="6"/>
+  <rect x="6" y="0" width="1" height="8"/>
+</svg>
+{% endmacro %}
+
+{% macro plus_icon(cls="w-4 h-4 fill-ink dark:fill-stone") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="8"/>
+  <rect x="0" y="3" width="8" height="2"/>
+</svg>
+{% endmacro %}
+
+{% macro close_icon(cls="w-4 h-4 fill-ink dark:fill-stone") %}
+<svg viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="1" height="1"/>
+  <rect x="1" y="1" width="1" height="1"/>
+  <rect x="2" y="2" width="1" height="1"/>
+  <rect x="3" y="3" width="2" height="2"/>
+  <rect x="5" y="5" width="1" height="1"/>
+  <rect x="6" y="6" width="1" height="1"/>
+  <rect x="7" y="7" width="1" height="1"/>
+  <rect x="7" y="0" width="1" height="1"/>
+  <rect x="6" y="1" width="1" height="1"/>
+  <rect x="5" y="2" width="1" height="1"/>
+  <rect x="2" y="5" width="1" height="1"/>
+  <rect x="1" y="6" width="1" height="1"/>
+  <rect x="0" y="7" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro sun_icon(cls="w-5 h-5 fill-charcoal dark:hidden") %}
+<svg id="icon-sun" viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="3" y="0" width="2" height="1"/>
+  <rect x="3" y="7" width="2" height="1"/>
+  <rect x="0" y="3" width="1" height="2"/>
+  <rect x="7" y="3" width="1" height="2"/>
+  <rect x="1" y="1" width="1" height="1"/>
+  <rect x="6" y="1" width="1" height="1"/>
+  <rect x="1" y="6" width="1" height="1"/>
+  <rect x="6" y="6" width="1" height="1"/>
+  <rect x="3" y="3" width="2" height="2"/>
+  <rect x="2" y="2" width="1" height="1"/>
+  <rect x="5" y="2" width="1" height="1"/>
+  <rect x="2" y="5" width="1" height="1"/>
+  <rect x="5" y="5" width="1" height="1"/>
+</svg>
+{% endmacro %}
+
+{% macro moon_icon(cls="w-5 h-5 fill-cloud hidden dark:block") %}
+<svg id="icon-moon" viewBox="0 0 8 8" class="{{ cls }}" shape-rendering="crispEdges">
+  <rect x="2" y="0" width="3" height="1"/>
+  <rect x="1" y="1" width="4" height="1"/>
+  <rect x="0" y="2" width="4" height="1"/>
+  <rect x="0" y="3" width="3" height="1"/>
+  <rect x="0" y="4" width="3" height="1"/>
+  <rect x="0" y="5" width="4" height="1"/>
+  <rect x="1" y="6" width="4" height="1"/>
+  <rect x="2" y="7" width="3" height="1"/>
+</svg>
+{% endmacro %}

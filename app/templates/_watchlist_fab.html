@@ -1,0 +1,65 @@
+{% from "_icons.html" import plus_icon, close_icon %}
+<div class="fixed bottom-6 right-6 z-30 flex flex-col items-end gap-2">
+  <button
+    type="button"
+    id="fab-add-creator"
+    hx-get="/creators/new-form"
+    hx-target="#modal-root"
+    hx-swap="innerHTML"
+    class="delay-75 flex items-center gap-2 whitespace-nowrap border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-xs text-charcoal dark:text-cloud shadow-lg opacity-0 translate-y-2 scale-95 pointer-events-none transition-all duration-200 hover:bg-cream dark:hover:bg-neutral-700"
+  >
+    新增創作者
+  </button>
+  <button
+    type="button"
+    id="fab-add-group"
+    hx-get="/watchlist/groups/new-form"
+    hx-target="#modal-root"
+    hx-swap="innerHTML"
+    class="flex items-center gap-2 whitespace-nowrap border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-xs text-charcoal dark:text-cloud shadow-lg opacity-0 translate-y-2 scale-95 pointer-events-none transition-all duration-200 hover:bg-cream dark:hover:bg-neutral-700"
+  >
+    新增分組
+  </button>
+  <button
+    type="button"
+    id="fab-main"
+    aria-label="新增"
+    class="border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 p-3 hover:bg-cream dark:hover:bg-neutral-700 transition-colors shadow-lg"
+  >
+    <span id="fab-icon-plus">{{ plus_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+    <span id="fab-icon-close" class="hidden">{{ close_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+  </button>
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+  (function () {
+    const fabMain = document.getElementById("fab-main");
+    const fabIconPlus = document.getElementById("fab-icon-plus");
+    const fabIconClose = document.getElementById("fab-icon-close");
+    const fabActions = [document.getElementById("fab-add-group"), document.getElementById("fab-add-creator")];
+    let open = false;
+
+    function setOpen(next) {
+      open = next;
+      fabIconPlus.classList.toggle("hidden", open);
+      fabIconClose.classList.toggle("hidden", !open);
+      fabActions.forEach((el) => {
+        el.classList.toggle("opacity-0", !open);
+        el.classList.toggle("translate-y-2", !open);
+        el.classList.toggle("scale-95", !open);
+        el.classList.toggle("pointer-events-none", !open);
+      });
+    }
+
+    fabMain.addEventListener("click", () => setOpen(!open));
+    fabActions.forEach((el) => el.addEventListener("click", () => setOpen(false)));
+
+    document.addEventListener("click", (e) => {
+      if (open && !e.target.closest("#fab-main") && !fabActions.some((el) => el.contains(e.target))) {
+        setOpen(false);
+      }
+    });
+  })();
+</script>

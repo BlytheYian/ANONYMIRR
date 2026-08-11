@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% from "_icons.html" import platform_icon, comment_icon, info_icon, chart_icon, eye_icon, heart_icon, download_icon, download_icon_outline, bookmark_icon, bookmark_icon_outline %}
+
+{% block content %}
+{% if not item %}
+<p class="text-sm text-ink dark:text-stone">找不到這部影片。</p>
+{% else %}
+<div class="max-w-5xl mx-auto flex flex-col lg:flex-row lg:items-start gap-8 lg:h-full">
+  <div class="flex-1 min-w-0">
+    <div class="aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 flex items-center justify-center mb-4">
+      {{ platform_icon(item.platform, "w-8 h-8 fill-charcoal dark:fill-cloud") }}
+    </div>
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <h1 class="text-charcoal dark:text-cloud text-base">{{ item.title }}</h1>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" class="group relative p-1 w-6 h-6 flex items-center justify-center" aria-label="下載" title="下載">
+          <span class="block group-hover:hidden">{{ download_icon_outline("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+          <span class="hidden group-hover:block">{{ download_icon("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+        </button>
+        <button type="button" id="collect-btn" class="relative p-1 w-6 h-6 flex items-center justify-center" aria-label="收藏" title="收藏" data-item-type="video" data-item-id="{{ item.id }}">
+          <span id="collect-icon-outline" class="block">{{ bookmark_icon_outline("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+          <span id="collect-icon-filled" class="hidden">{{ bookmark_icon("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+        </button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/streamer/{{ item.creator_id }}" class="flex items-center gap-1">
+        <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ item.author[0] }}</span>
+        <span class="text-sm text-ink dark:text-stone hover:underline">{{ item.author }}</span>
+      </a>
+      <span class="text-xs text-ink dark:text-stone">· {{ item.published_at }}</span>
+    </div>
+  </div>
+
+  <aside class="w-full lg:w-80 shrink-0 lg:h-full lg:flex lg:flex-col">
+    <div class="relative lg:h-full lg:min-h-0">
+      <div class="flex lg:flex-col gap-1 mb-1 lg:mb-0 lg:absolute lg:left-full lg:top-4 lg:pl-1">
+        <button
+          type="button"
+          class="video-panel-tab relative shrink-0 w-9 h-10 flex items-center justify-center border-2 border-cloud dark:border-neutral-700 lg:border-l-0 bg-white dark:bg-neutral-900"
+          style="clip-path: polygon(0% 0%, 100% 22%, 100% 78%, 0% 100%);"
+          data-panel="details"
+          aria-label="影片詳情"
+        >
+          <span class="tab-indicator absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-charcoal dark:bg-cloud opacity-0 transition-opacity"></span>
+          {{ info_icon("w-4 h-4 fill-charcoal dark:fill-cloud") }}
+        </button>
+        <button
+          type="button"
+          class="video-panel-tab relative shrink-0 w-9 h-10 flex items-center justify-center border-2 border-cloud dark:border-neutral-700 lg:border-l-0 bg-white dark:bg-neutral-900"
+          style="clip-path: polygon(0% 0%, 100% 22%, 100% 78%, 0% 100%);"
+          data-panel="comments"
+          aria-label="留言 ({{ comments|length }})"
+        >
+          <span class="tab-indicator absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-charcoal dark:bg-cloud opacity-0 transition-opacity"></span>
+          {{ comment_icon("w-4 h-4 fill-charcoal dark:fill-cloud") }}
+        </button>
+        <button
+          type="button"
+          class="video-panel-tab relative shrink-0 w-9 h-10 flex items-center justify-center border-2 border-cloud dark:border-neutral-700 lg:border-l-0 bg-white dark:bg-neutral-900"
+          style="clip-path: polygon(0% 0%, 100% 22%, 100% 78%, 0% 100%);"
+          data-panel="stats"
+          aria-label="數據"
+        >
+          <span class="tab-indicator absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-charcoal dark:bg-cloud opacity-0 transition-opacity"></span>
+          {{ chart_icon("w-4 h-4 fill-charcoal dark:fill-cloud") }}
+        </button>
+      </div>
+
+      <div class="border-2 border-cloud dark:border-neutral-700 p-4 lg:h-full lg:min-h-0">
+        <div id="panel-details" class="video-panel flex flex-col gap-4 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
+          <div>
+            <p class="text-[0.65rem] text-ink dark:text-stone">上傳時間</p>
+            <p class="text-sm text-charcoal dark:text-cloud">{{ item.published_at_exact or '—' }}</p>
+          </div>
+          <div class="flex items-center gap-6">
+            <div>
+              <p class="text-[0.65rem] text-ink dark:text-stone">觀看次數</p>
+              <p class="text-sm text-charcoal dark:text-cloud">{{ item.view_count or '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[0.65rem] text-ink dark:text-stone">按讚數</p>
+              <p class="text-sm text-charcoal dark:text-cloud">{{ item.like_count or '—' }}</p>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-ink dark:text-stone mb-1">影片說明</p>
+            <p class="text-xs text-charcoal dark:text-cloud whitespace-pre-line">{{ item.description or '尚未提供影片說明' }}</p>
+          </div>
+        </div>
+
+        <div id="panel-comments" class="video-panel hidden flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
+          {% if comments %}
+          {% for comment in comments %}
+          <div class="flex items-start gap-2">
+            <span class="w-7 h-7 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ comment.author[0] }}</span>
+            <div class="flex-1 min-w-0 p-2">
+              <div class="flex items-center gap-2">
+                <p class="text-xs text-charcoal dark:text-cloud truncate">{{ comment.author }}</p>
+                <p class="text-[0.65rem] text-ink dark:text-stone">{{ comment.published_at }}</p>
+              </div>
+              <p class="text-xs text-charcoal dark:text-cloud mt-1">{{ comment.content }}</p>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <p class="text-xs text-ink dark:text-stone">目前沒有留言</p>
+          {% endif %}
+        </div>
+
+        <div id="panel-stats" class="video-panel hidden flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
+          {% if stats %}
+          {% set metrics = [
+            {"key": "views", "label": "觀看次數", "suffix": "次觀看"},
+            {"key": "likes", "label": "按讚數", "suffix": "個讚"},
+            {"key": "comments", "label": "留言數", "suffix": "則留言"},
+          ] %}
+          {% set n = stats | length %}
+          {% set step = (300 / (n - 1)) if n > 1 else 0 %}
+
+          <div class="flex gap-1">
+            {% for metric in metrics %}
+            <button
+              type="button"
+              class="stats-metric-tab w-8 h-8 flex items-center justify-center border-2 border-cloud dark:border-neutral-700 {{ 'bg-charcoal text-white dark:bg-cloud dark:text-charcoal' if loop.first else 'bg-white text-ink dark:bg-neutral-900 dark:text-stone' }}"
+              data-metric="{{ metric.key }}"
+              aria-label="{{ metric.label }}"
+              title="{{ metric.label }}"
+            >
+              {% if metric.key == "views" %}{{ eye_icon("w-4 h-4 fill-current") }}
+              {% elif metric.key == "likes" %}{{ heart_icon("w-4 h-4 fill-current") }}
+              {% else %}{{ comment_icon("w-4 h-4 fill-current") }}
+              {% endif %}
+            </button>
+            {% endfor %}
+          </div>
+
+          {% for metric in metrics %}
+          {% set mvalues = stats | map(attribute=metric.key) | list %}
+          {% set max_v = mvalues | max %}
+          {% set min_v = mvalues | min %}
+          {% set range_v = (max_v - min_v) if max_v != min_v else 1 %}
+          <div class="stats-metric-panel {{ '' if loop.first else 'hidden' }} flex flex-col gap-3" data-metric="{{ metric.key }}">
+            <div>
+              <p class="text-[0.65rem] text-ink dark:text-stone">{{ metric.label }}趨勢</p>
+              <p class="text-sm text-charcoal dark:text-cloud">
+                {{ "{:,}".format(stats[-1][metric.key]) }}
+                <span class="text-[0.65rem] text-sage">+{{ "{:,}".format(stats[-1][metric.key] - stats[0][metric.key]) }}</span>
+              </p>
+            </div>
+            <div class="relative">
+              {% set points = [] %}
+              {% for point in stats %}
+                {% set x = (loop.index0 * step) | round(1) %}
+                {% set y = (95 - (((point[metric.key] - min_v) / range_v) * 85)) | round(1) %}
+                {% set _ = points.append(x ~ "," ~ y) %}
+              {% endfor %}
+              <svg viewBox="0 0 300 100" class="w-full h-28" preserveAspectRatio="none">
+                <line x1="0" y1="95" x2="300" y2="95" class="stroke-cloud dark:stroke-neutral-700" stroke-width="1"/>
+                <polyline points="{{ points | join(' ') }}" fill="none" class="stroke-charcoal dark:stroke-cloud" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                {% for point in stats %}
+                  {% set x = (loop.index0 * step) | round(1) %}
+                  {% set y = (95 - (((point[metric.key] - min_v) / range_v) * 85)) | round(1) %}
+                  <rect class="fill-charcoal dark:fill-cloud" x="{{ x - 2 }}" y="{{ y - 2 }}" width="4" height="4"/>
+                  <rect
+                    class="stats-hit pointer-events-auto"
+                    x="{{ x - (step / 2 if step > 0 else 15) }}"
+                    y="0"
+                    width="{{ step if step > 0 else 30 }}"
+                    height="100"
+                    fill="transparent"
+                    data-date="{{ point.date }}"
+                    data-value="{{ '{:,}'.format(point[metric.key]) }}"
+                    data-suffix="{{ metric.suffix }}"
+                  />
+                {% endfor %}
+              </svg>
+              <div class="stats-tooltip hidden absolute border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-900 px-1.5 py-1 text-[0.6rem] text-charcoal dark:text-cloud whitespace-nowrap pointer-events-none"></div>
+            </div>
+            <div class="flex justify-between text-[0.6rem] text-ink dark:text-stone">
+              <span>{{ stats[0].date }}</span>
+              <span>{{ stats[-1].date }}</span>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <p class="text-xs text-ink dark:text-stone">尚無數據紀錄</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  (function () {
+    const tabs = document.querySelectorAll(".video-panel-tab");
+    const panels = document.querySelectorAll(".video-panel");
+
+    function showPanel(name) {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.panel === name;
+        tab.querySelector(".tab-indicator").classList.toggle("opacity-0", !active);
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== "panel-" + name);
+      });
+    }
+
+    tabs.forEach((tab) => tab.addEventListener("click", () => showPanel(tab.dataset.panel)));
+    showPanel(tabs[0].dataset.panel);
+  })();
+
+  (function () {
+    const statsPanel = document.getElementById("panel-stats");
+    if (!statsPanel) return;
+
+    const metricTabs = statsPanel.querySelectorAll(".stats-metric-tab");
+    const metricPanels = statsPanel.querySelectorAll(".stats-metric-panel");
+    const activeClasses = ["bg-charcoal", "text-white", "dark:bg-cloud", "dark:text-charcoal"];
+    const inactiveClasses = ["bg-white", "text-ink", "dark:bg-neutral-900", "dark:text-stone"];
+
+    function showMetric(key) {
+      metricTabs.forEach((tab) => {
+        const active = tab.dataset.metric === key;
+        activeClasses.forEach((cls) => tab.classList.toggle(cls, active));
+        inactiveClasses.forEach((cls) => tab.classList.toggle(cls, !active));
+      });
+      metricPanels.forEach((panel) => {
+        panel.classList.toggle("hidden", panel.dataset.metric !== key);
+      });
+    }
+
+    metricTabs.forEach((tab) => tab.addEventListener("click", () => showMetric(tab.dataset.metric)));
+
+    const margin = 4;
+    statsPanel.querySelectorAll(".stats-hit").forEach((hit) => {
+      hit.addEventListener("mouseenter", () => {
+        const chartWrap = hit.closest(".relative");
+        const tooltip = chartWrap.querySelector(".stats-tooltip");
+        const hitRect = hit.getBoundingClientRect();
+        const wrapRect = chartWrap.getBoundingClientRect();
+        tooltip.textContent = hit.dataset.date + " · " + hit.dataset.value + " " + hit.dataset.suffix;
+        tooltip.style.transform = "translateY(-100%)";
+        tooltip.style.top = "0px";
+        tooltip.classList.remove("hidden");
+
+        const centerX = hitRect.left - wrapRect.left + hitRect.width / 2;
+        const tooltipWidth = tooltip.offsetWidth;
+        const minLeft = margin;
+        const maxLeft = wrapRect.width - tooltipWidth - margin;
+        const clampedLeft = Math.min(Math.max(centerX - tooltipWidth / 2, minLeft), maxLeft);
+        tooltip.style.left = clampedLeft + "px";
+      });
+      hit.addEventListener("mouseleave", () => {
+        hit.closest(".relative").querySelector(".stats-tooltip").classList.add("hidden");
+      });
+    });
+  })();
+
+  (function () {
+    const btn = document.getElementById("collect-btn");
+    if (!btn) return;
+    const outlineIcon = document.getElementById("collect-icon-outline");
+    const filledIcon = document.getElementById("collect-icon-filled");
+    const itemType = btn.dataset.itemType;
+    const itemId = btn.dataset.itemId;
+
+    function render(showFilled) {
+      outlineIcon.classList.toggle("hidden", showFilled);
+      filledIcon.classList.toggle("hidden", !showFilled);
+    }
+
+    let collected = window.Collections.isCollected(itemType, itemId);
+    render(collected);
+
+    btn.addEventListener("mouseenter", () => render(true));
+    btn.addEventListener("mouseleave", () => render(collected));
+    btn.addEventListener("click", () => {
+      collected = window.Collections.toggle(itemType, itemId);
+      render(collected);
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

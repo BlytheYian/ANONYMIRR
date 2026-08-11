@@ -1,0 +1,114 @@
+{% from "_icons.html" import close_icon %}
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 dark:bg-black/60" onclick="if (event.target === this) document.getElementById('modal-root').innerHTML=''">
+  <div class="bg-white dark:bg-neutral-900 border-2 border-cloud dark:border-neutral-700 w-full max-w-lg mx-4 p-5 max-h-[85vh] overflow-y-auto scrollbar-hidden">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base text-charcoal dark:text-cloud">新增創作者</h2>
+      <button type="button" aria-label="關閉" onclick="document.getElementById('modal-root').innerHTML=''">
+        {{ close_icon("w-4 h-4 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+      </button>
+    </div>
+
+    <form hx-post="/creators" class="flex flex-col gap-4">
+      <div>
+        <label class="text-xs text-ink dark:text-stone block mb-1">名稱(留空則自動用第一個頻道連結的帳號名稱)</label>
+        <input
+          type="text"
+          name="name"
+          class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm px-2 py-1.5 focus:outline-none"
+        >
+      </div>
+
+      <div>
+        <label class="text-xs text-ink dark:text-stone block mb-1">簽名</label>
+        <textarea
+          name="bio"
+          rows="2"
+          class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm px-2 py-1.5 resize-none focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="text-xs text-ink dark:text-stone block mb-1">分組</label>
+        <select name="group" class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm px-2 py-1.5 focus:outline-none">
+          <option value="">未分組</option>
+          {% for group in groups %}
+          <option value="{{ group.name }}">{{ group.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs text-ink dark:text-stone">頻道連結</label>
+          <button type="button" id="add-link-row" class="text-xs text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">+ 手動新增</button>
+        </div>
+
+        <div class="relative mb-3">
+          <input
+            type="text"
+            id="creator-search-input"
+            name="q"
+            placeholder="搜尋帳號加入..."
+            autocomplete="off"
+            class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-xs px-2 py-1.5 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+            hx-get="/search/accounts"
+            hx-trigger="input changed delay:300ms"
+            hx-target="#creator-search-results"
+          >
+          <div id="creator-search-results" class="empty:border-0 border-2 border-t-0 border-cloud dark:border-neutral-700 max-h-32 overflow-y-auto scrollbar-hidden"></div>
+        </div>
+
+        <div id="creator-links-list" class="flex flex-col gap-2"></div>
+      </div>
+
+      <button type="submit" class="self-start border-2 border-charcoal dark:border-cloud px-4 py-1.5 text-sm text-charcoal dark:text-cloud hover:bg-cream dark:hover:bg-neutral-700 transition-colors">建立</button>
+    </form>
+  </div>
+</div>
+
+<template id="creator-link-row-template">
+  <div class="link-entry flex flex-col gap-1 pb-2 border-b border-cloud dark:border-neutral-700 last:border-0 last:pb-0">
+    <div class="flex items-center gap-1">
+      <select name="link_platform" class="shrink-0 text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-1 py-1 focus:outline-none">
+        <option value="YouTube">YouTube</option>
+        <option value="Bilibili">Bilibili</option>
+        <option value="Twitch">Twitch</option>
+      </select>
+      <input type="text" name="link_account_name" placeholder="帳號名稱" class="flex-1 min-w-0 text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud px-2 py-1 focus:outline-none">
+      <button type="button" class="remove-link shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud" aria-label="移除">×</button>
+    </div>
+    <input type="url" name="link_url" placeholder="連結網址" class="w-full text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-2 py-1 focus:outline-none">
+  </div>
+</template>
+
+<script>
+  (function () {
+    const list = document.getElementById("creator-links-list");
+    const template = document.getElementById("creator-link-row-template");
+    const searchInput = document.getElementById("creator-search-input");
+    const searchResults = document.getElementById("creator-search-results");
+
+    function bindRemove(entry) {
+      entry.querySelector(".remove-link").addEventListener("click", () => entry.remove());
+    }
+
+    function addLinkRow(platform, accountName, url) {
+      const clone = template.content.firstElementChild.cloneNode(true);
+      if (platform) clone.querySelector("select[name='link_platform']").value = platform;
+      if (accountName) clone.querySelector("input[name='link_account_name']").value = accountName;
+      if (url) clone.querySelector("input[name='link_url']").value = url;
+      bindRemove(clone);
+      list.appendChild(clone);
+    }
+
+    document.getElementById("add-link-row").addEventListener("click", () => addLinkRow());
+
+    searchResults.addEventListener("click", (e) => {
+      const item = e.target.closest(".search-account-item");
+      if (!item) return;
+      addLinkRow(item.dataset.platform, item.dataset.accountName, item.dataset.url);
+      searchResults.innerHTML = "";
+      searchInput.value = "";
+    });
+  })();
+</script>

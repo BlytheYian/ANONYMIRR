@@ -1,0 +1,150 @@
+{% from "_icons.html" import check_icon %}
+<aside id="streamer-sidebar" class="w-full lg:w-64 shrink-0">
+  <form hx-post="/streamer/{{ person.id }}/edit" hx-target="#streamer-sidebar" hx-swap="outerHTML">
+    <div class="border-2 border-cloud dark:border-neutral-700 p-4 flex flex-col items-center text-center gap-2">
+      <div class="pixel-circle w-24 h-24 bg-mist dark:bg-neutral-800 flex items-center justify-center overflow-hidden">
+        {% if person.avatar_url %}
+        <img src="{{ person.avatar_url }}" alt="" class="w-full h-full object-cover">
+        {% else %}
+        <span class="text-charcoal dark:text-cloud text-2xl">{{ person.name[0] }}</span>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-1.5 w-full">
+        <input
+          type="text"
+          name="name"
+          value="{{ person.name }}"
+          required
+          class="flex-1 min-w-0 text-base text-center text-charcoal dark:text-cloud bg-transparent border-0 focus:outline-none"
+        >
+        <button type="submit" aria-label="儲存" class="shrink-0">
+          {{ check_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+        </button>
+      </div>
+      <textarea
+        name="bio"
+        rows="2"
+        placeholder="輸入簽名"
+        class="w-full text-center text-xs text-ink dark:text-stone bg-transparent border-0 resize-none focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+      >{{ person.bio or '' }}</textarea>
+
+      <div class="w-full flex flex-col gap-1.5 mt-1">
+        <input
+          type="url"
+          name="banner_url"
+          value="{{ person.banner_url or '' }}"
+          placeholder="Banner 網址"
+          class="w-full text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+        >
+        <input
+          type="url"
+          name="avatar_url"
+          value="{{ person.avatar_url or '' }}"
+          placeholder="頭像網址"
+          class="w-full text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+        >
+        <select name="group" class="w-full text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud px-2 py-1 focus:outline-none">
+          <option value=""{% if not person.group %} selected{% endif %}>未分組</option>
+          {% for g in groups %}
+          <option value="{{ g.name }}"{% if person.group == g.name %} selected{% endif %}>{{ g.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="border-2 border-t-0 border-cloud dark:border-neutral-700 p-4 flex flex-col gap-2">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="text-sm text-charcoal dark:text-cloud">相關連結</h2>
+        <button type="button" id="add-link" aria-label="新增連結" class="text-xs text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">+</button>
+      </div>
+      <div id="links-list" class="flex flex-col gap-2">
+        {% for link in person.links %}
+        <div class="link-entry flex flex-col gap-1 pb-2 border-b border-cloud dark:border-neutral-700 last:border-0 last:pb-0" draggable="true">
+          <div class="flex items-center gap-1">
+            <span class="drag-handle shrink-0 text-ink dark:text-stone cursor-move select-none" aria-hidden="true">⠿</span>
+            <select name="link_platform" class="shrink-0 text-xs bg-transparent border-0 text-ink dark:text-stone focus:outline-none">
+              {% for opt in ["YouTube", "Bilibili", "Twitch"] %}
+              <option value="{{ opt }}"{% if link.platform == opt %} selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="link_account_name" value="{{ link.account_name or '' }}" placeholder="帳號名稱" class="flex-1 min-w-0 text-xs bg-transparent border-0 text-charcoal dark:text-cloud focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+            <button type="button" class="remove-link shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud" aria-label="刪除">×</button>
+          </div>
+          <input type="url" name="link_url" value="{{ link.url }}" placeholder="連結網址" class="w-full text-[0.65rem] bg-transparent border-0 text-ink dark:text-stone focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </form>
+</aside>
+
+<template id="link-entry-template">
+  <div class="link-entry flex flex-col gap-1 pb-2 border-b border-cloud dark:border-neutral-700 last:border-0 last:pb-0" draggable="true">
+    <div class="flex items-center gap-1">
+      <span class="drag-handle shrink-0 text-ink dark:text-stone cursor-move select-none" aria-hidden="true">⠿</span>
+      <select name="link_platform" class="shrink-0 text-xs bg-transparent border-0 text-ink dark:text-stone focus:outline-none">
+        <option value="YouTube">YouTube</option>
+        <option value="Bilibili">Bilibili</option>
+        <option value="Twitch">Twitch</option>
+      </select>
+      <input type="text" name="link_account_name" placeholder="帳號名稱" class="flex-1 min-w-0 text-xs bg-transparent border-0 text-charcoal dark:text-cloud focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+      <button type="button" class="remove-link shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud" aria-label="刪除">×</button>
+    </div>
+    <input type="url" name="link_url" placeholder="連結網址" class="w-full text-[0.65rem] bg-transparent border-0 text-ink dark:text-stone focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+  </div>
+</template>
+
+<script>
+  (function () {
+    const list = document.getElementById("links-list");
+    const template = document.getElementById("link-entry-template");
+    const addBtn = document.getElementById("add-link");
+    let draggingEntry = null;
+
+    function getDragAfterElement(container, y) {
+      const entries = [...container.querySelectorAll(".link-entry:not(.dragging)")];
+      return entries.reduce(
+        (closest, child) => {
+          const box = child.getBoundingClientRect();
+          const offset = y - box.top - box.height / 2;
+          if (offset < 0 && offset > closest.offset) {
+            return { offset, element: child };
+          }
+          return closest;
+        },
+        { offset: -Infinity, element: null }
+      ).element;
+    }
+
+    function bindEntry(entry) {
+      entry.querySelector(".remove-link").addEventListener("click", () => entry.remove());
+      entry.addEventListener("dragstart", () => {
+        draggingEntry = entry;
+        entry.classList.add("dragging", "opacity-50");
+      });
+      entry.addEventListener("dragend", () => {
+        entry.classList.remove("dragging", "opacity-50");
+        draggingEntry = null;
+      });
+    }
+
+    list.querySelectorAll(".link-entry").forEach(bindEntry);
+
+    list.addEventListener("dragover", (e) => {
+      if (!draggingEntry) return;
+      e.preventDefault();
+      const after = getDragAfterElement(list, e.clientY);
+      if (after == null) {
+        list.appendChild(draggingEntry);
+      } else {
+        list.insertBefore(draggingEntry, after);
+      }
+    });
+
+    addBtn.addEventListener("click", () => {
+      const clone = template.content.firstElementChild.cloneNode(true);
+      bindEntry(clone);
+      list.appendChild(clone);
+    });
+  })();
+</script>

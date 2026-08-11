@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_icons.html" import platform_icon %}
+
+{% block content %}
+{% if not post %}
+<p class="text-sm text-ink dark:text-stone">找不到這則貼文。</p>
+{% else %}
+<div class="max-w-2xl mx-auto">
+  <div class="border-2 border-cloud dark:border-neutral-700 p-4 mb-8">
+    <div class="flex items-center gap-2 mb-3">
+      <a href="/streamer/{{ post.creator_id }}" class="shrink-0">
+        <span class="w-10 h-10 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-sm text-charcoal dark:text-cloud">{{ post.author[0] }}</span>
+      </a>
+      <div class="flex-1 min-w-0">
+        <a href="/streamer/{{ post.creator_id }}" class="text-sm text-charcoal dark:text-cloud truncate block w-fit hover:underline">{{ post.author }}</a>
+        <p class="text-xs text-ink dark:text-stone">{{ post.published_at }}</p>
+      </div>
+      {{ platform_icon(post.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
+    </div>
+    <p class="text-sm text-charcoal dark:text-cloud">{{ post.content }}</p>
+  </div>
+
+  <section>
+    <h2 class="text-sm text-charcoal dark:text-cloud mb-3">留言 ({{ comments|length }})</h2>
+    {% if comments %}
+    <div class="flex flex-col gap-3">
+      {% for comment in comments %}
+      <div class="flex items-start gap-2">
+        <span class="w-7 h-7 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ comment.author[0] }}</span>
+        <div class="flex-1 min-w-0 border-2 border-cloud dark:border-neutral-700 p-2">
+          <div class="flex items-center gap-2">
+            <p class="text-xs text-charcoal dark:text-cloud truncate">{{ comment.author }}</p>
+            <p class="text-[0.65rem] text-ink dark:text-stone">{{ comment.published_at }}</p>
+          </div>
+          <p class="text-xs text-charcoal dark:text-cloud mt-1">{{ comment.content }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-xs text-ink dark:text-stone">目前沒有留言</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

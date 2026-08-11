@@ -1,0 +1,74 @@
+{% from "_icons.html" import platform_icon, pencil_icon %}
+<aside id="streamer-sidebar" class="w-full lg:w-64 shrink-0">
+  <div
+    class="relative border-2 border-cloud dark:border-neutral-700 p-4 flex flex-col items-center text-center gap-2 overflow-hidden"
+    {% if person.banner_url %}style="background-image: url('{{ person.banner_url }}'); background-size: cover; background-position: center;"{% endif %}
+  >
+    {% if person.banner_url %}<div class="absolute inset-0 bg-black/30"></div>{% endif %}
+    <div class="relative pixel-circle w-24 h-24 bg-mist dark:bg-neutral-800 border-2 border-white dark:border-neutral-900 flex items-center justify-center overflow-hidden">
+      {% if person.avatar_url %}
+      <img src="{{ person.avatar_url }}" alt="" class="w-full h-full object-cover">
+      {% else %}
+      <span class="text-charcoal dark:text-cloud text-2xl">{{ person.name[0] }}</span>
+      {% endif %}
+    </div>
+    <div class="relative flex items-center gap-1.5">
+      <h1 class="text-base {% if person.banner_url %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{{ person.name }}</h1>
+      <button
+        type="button"
+        aria-label="編輯"
+        hx-get="/streamer/{{ person.id }}/edit-panel"
+        hx-target="#streamer-sidebar"
+        hx-swap="outerHTML"
+      >
+        {{ pencil_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+      </button>
+    </div>
+    {% if person.updated_at %}
+    <p class="relative text-xs {% if person.banner_url %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{{ person.updated_at }}{% if group %}‧{{ group.name }}{% endif %}</p>
+    {% endif %}
+    {% if person.bio %}
+    <p class="relative text-xs {% if person.banner_url %}text-cloud{% else %}text-ink dark:text-stone{% endif %}">{{ person.bio }}</p>
+    {% endif %}
+  </div>
+
+  <div
+    class="relative border-2 border-t-0 border-cloud dark:border-neutral-700 p-4 flex flex-col gap-2 overflow-hidden"
+    {% if group and group.pic %}style="background-image: url('{{ group.pic }}'); background-size: cover; background-position: center;"{% endif %}
+  >
+    {% if group and group.pic %}<div class="absolute inset-0 bg-black/40"></div>{% endif %}
+    <h2 class="relative text-sm mb-1 {% if group and group.pic %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">頻道</h2>
+    {% if person.links %}
+    {% for link in person.links %}
+    <a
+      href="{{ link.url }}"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="relative flex items-center gap-2 text-xs transition-colors {% if group and group.pic %}text-cloud hover:text-white{% else %}text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud{% endif %}"
+    >
+      {{ platform_icon(link.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
+      <span class="truncate">{{ link.account_name or link.platform }}</span>
+      <span class="ml-auto flex items-center gap-1.5 shrink-0">
+        {% if link.follower_count %}
+        <span class="text-[0.65rem] {% if group and group.pic %}text-cloud{% else %}text-ink dark:text-stone{% endif %}">{{ link.follower_count }}</span>
+        {% endif %}
+        {% if link.is_live %}
+        <span class="w-1.5 h-1.5 pixel-circle bg-red-500 shrink-0" aria-label="直播中" title="直播中:{{ link.live_title or '' }}"></span>
+        {% endif %}
+      </span>
+    </a>
+    {% endfor %}
+    {% else %}
+    <p class="relative text-xs {% if group and group.pic %}text-cloud{% else %}text-ink dark:text-stone{% endif %}">尚未記錄連結</p>
+    {% endif %}
+  </div>
+
+  {% if live_link %}
+  <a href="/live?streamer={{ person.name }}" class="mt-4 border-2 border-cloud dark:border-neutral-700 block hover:bg-cream dark:hover:bg-neutral-700 transition-colors">
+    <div class="relative aspect-video bg-mist dark:bg-neutral-800">
+      {{ platform_icon(live_link.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
+    </div>
+    <p class="p-3 text-xs text-charcoal dark:text-cloud line-clamp-2">{{ live_link.live_title or '直播中' }}</p>
+  </a>
+  {% endif %}
+</aside>

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+app\__pycache__
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables / secrets (API keys, encrypted session keys, OAuth client secrets)
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Downloaded/cached media (Setting.download_root_path points outside the repo in prod,
+# but default local paths during dev should stay untracked)
+downloads/
+cache/
+
+# Alembic-generated local db, if sqlite is used for migrations testing
+alembic/*.db
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+.claude/
+.vscode/
+系統需求書.md
+資料庫與資料抓取規劃.md

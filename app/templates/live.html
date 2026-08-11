@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from "_icons.html" import grid_view_icon, single_view_icon, plus_icon, comment_icon %}
+
+{% block content %}
+<section class="mx-auto -my-5 sm:h-full sm:flex sm:flex-col" id="live-root" data-preselect="{{ selected_streamer or '' }}">
+  <div class="border-2 border-cloud dark:border-neutral-700 flex flex-col sm:flex-row sm:flex-1 sm:min-h-0">
+    <div id="live-preview" class="flex-1 aspect-video sm:aspect-auto bg-mist dark:bg-neutral-800 flex items-center justify-center overflow-hidden">
+      <p id="live-preview-name" class="text-charcoal dark:text-cloud text-sm"></p>
+      <div id="live-preview-grid" class="hidden w-full h-full grid gap-0.5 bg-cloud dark:bg-neutral-700"></div>
+    </div>
+    <div class="w-full sm:w-64 shrink-0 border-t-2 sm:border-t-0 sm:border-l-2 border-cloud dark:border-neutral-700 flex flex-col">
+      <div class="flex border-b-2 border-cloud dark:border-neutral-700">
+        <button id="tab-chat" class="side-tab flex-1 flex items-center justify-center py-2 border-r-2 border-cloud dark:border-neutral-700" aria-label="聊天室">
+          {{ comment_icon("w-4 h-4 fill-charcoal dark:fill-cloud") }}
+        </button>
+        <button id="tab-streamers" class="side-tab flex-1 flex items-center justify-center py-2" aria-label="直播主清單">
+          <svg viewBox="0 0 8 8" class="w-4 h-4 fill-charcoal dark:fill-cloud" shape-rendering="crispEdges">
+            <rect x="3" y="0" width="2" height="1"/>
+            <rect x="2" y="1" width="4" height="2"/>
+            <rect x="1" y="4" width="6" height="3"/>
+          </svg>
+        </button>
+      </div>
+      <div id="panel-streamers" class="relative max-h-40 sm:max-h-none sm:flex-1 sm:min-h-0 overflow-y-auto scrollbar-hidden flex flex-col">
+        <div id="streamers-single-view" class="flex flex-col">
+          {% for streamer in live_streamers %}
+          <button
+            class="live-streamer-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
+            data-name="{{ streamer.name }}"
+          >
+            <span class="w-8 h-8 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs shrink-0">{{ streamer.name[0] }}</span>
+            <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.name }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div id="streamers-multi-view" class="hidden flex flex-col">
+          <div class="flex items-center justify-between px-3 py-2 border-b-2 border-cloud dark:border-neutral-700 shrink-0">
+            <p class="text-xs text-ink dark:text-stone">直播來源</p>
+            <button type="button" id="add-source-btn" aria-label="新增直播來源" class="shrink-0">
+              {{ plus_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+            </button>
+          </div>
+          <div id="added-sources-list" class="flex flex-col">
+            <p id="no-sources-msg" class="text-xs text-ink dark:text-stone px-3 py-2">尚未加入直播來源</p>
+          </div>
+        </div>
+
+        <div id="source-picker-popup" class="hidden absolute right-2 top-10 w-48 max-h-48 overflow-y-auto scrollbar-hidden border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 z-40 flex flex-col shadow-lg">
+          {% for streamer in live_streamers %}
+          <button
+            class="source-picker-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
+            data-name="{{ streamer.name }}"
+          >
+            <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0">{{ streamer.name[0] }}</span>
+            <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.name }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      <div id="panel-chat" class="hidden max-h-40 sm:max-h-none sm:flex-1 sm:min-h-0 overflow-y-auto scrollbar-hidden p-3">
+        <p class="text-xs text-ink dark:text-stone">聊天室尚未接上,敬請期待</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<button
+  type="button"
+  id="multiview-toggle"
+  aria-label="切換多屏檢視"
+  class="fixed bottom-6 right-6 z-30 border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 p-2 hover:bg-cream dark:hover:bg-neutral-700 transition-colors shadow-lg"
+>
+  <span id="multiview-icon-single">{{ single_view_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+  <span id="multiview-icon-grid" class="hidden">{{ grid_view_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+</button>
+
+<script>
+  (function () {
+    const items = document.querySelectorAll(".live-streamer-item");
+    const previewName = document.getElementById("live-preview-name");
+    let selectedName = "";
+
+    function selectStreamer(el) {
+      items.forEach((i) => i.classList.remove("bg-cream", "dark:bg-neutral-700"));
+      el.classList.add("bg-cream", "dark:bg-neutral-700");
+      selectedName = el.dataset.name;
+      if (document.body.dataset.liveViewMode !== "multi") {
+        previewName.textContent = selectedName;
+      }
+    }
+
+    items.forEach((el) => el.addEventListener("click", () => selectStreamer(el)));
+
+    const preselectName = document.getElementById("live-root").dataset.preselect;
+    const preselect = preselectName && Array.from(items).find((el) => el.dataset.name === preselectName);
+    if (preselect) {
+      selectStreamer(preselect);
+    } else if (items.length) {
+      selectStreamer(items[0]);
+    }
+
+    const tabStreamers = document.getElementById("tab-streamers");
+    const tabChat = document.getElementById("tab-chat");
+    const panelStreamers = document.getElementById("panel-streamers");
+    const panelChat = document.getElementById("panel-chat");
+
+    function showTab(tab) {
+      const isChat = tab === "chat";
+      panelStreamers.classList.toggle("hidden", isChat);
+      panelChat.classList.toggle("hidden", !isChat);
+      tabStreamers.classList.toggle("bg-cream", !isChat);
+      tabStreamers.classList.toggle("dark:bg-neutral-700", !isChat);
+      tabChat.classList.toggle("bg-cream", isChat);
+      tabChat.classList.toggle("dark:bg-neutral-700", isChat);
+    }
+
+    tabStreamers.addEventListener("click", () => showTab("streamers"));
+    tabChat.addEventListener("click", () => showTab("chat"));
+    showTab("streamers");
+
+    const multiviewToggle = document.getElementById("multiview-toggle");
+    const multiviewIconSingle = document.getElementById("multiview-icon-single");
+    const multiviewIconGrid = document.getElementById("multiview-icon-grid");
+    const streamersSingleView = document.getElementById("streamers-single-view");
+    const streamersMultiView = document.getElementById("streamers-multi-view");
+    const sourcePickerPopup = document.getElementById("source-picker-popup");
+    const previewGrid = document.getElementById("live-preview-grid");
+
+    const MAX_SOURCES = 9;
+    const addSourceBtn = document.getElementById("add-source-btn");
+    const addedSourcesList = document.getElementById("added-sources-list");
+    const noSourcesMsg = document.getElementById("no-sources-msg");
+    const addedSources = new Set();
+
+    function gridDimsFor(count) {
+      if (count <= 1) return [1, 1];
+      if (count === 2) return [2, 1];
+      if (count <= 4) return [2, 2];
+      if (count <= 6) return [3, 2];
+      return [3, 3];
+    }
+
+    function removeSource(name) {
+      addedSources.delete(name);
+      renderAddedSources();
+      renderPreviewGrid();
+    }
+
+    function renderAddedSources() {
+      addedSourcesList.querySelectorAll(".added-source-item").forEach((el) => el.remove());
+      noSourcesMsg.classList.toggle("hidden", addedSources.size > 0);
+      addedSources.forEach((name) => {
+        const item = document.createElement("div");
+        item.className = "added-source-item flex items-center gap-2 px-3 py-2";
+        const avatar = document.createElement("span");
+        avatar.className = "w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0";
+        avatar.textContent = name[0];
+        const label = document.createElement("span");
+        label.className = "flex-1 min-w-0 text-xs text-charcoal dark:text-cloud truncate";
+        label.textContent = name;
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.setAttribute("aria-label", "移除來源");
+        removeBtn.className = "shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud";
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => removeSource(name));
+        item.append(avatar, label, removeBtn);
+        addedSourcesList.appendChild(item);
+      });
+    }
+
+    function renderPreviewGrid() {
+      const names = Array.from(addedSources);
+      previewGrid.innerHTML = "";
+
+      if (names.length === 0) {
+        previewGrid.classList.add("hidden");
+        previewName.classList.remove("hidden");
+        previewName.textContent = "無信號";
+        return;
+      }
+
+      previewName.classList.add("hidden");
+      previewGrid.classList.remove("hidden");
+      const [cols, rows] = gridDimsFor(names.length);
+      previewGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      previewGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+
+      names.forEach((name) => {
+        const cell = document.createElement("div");
+        cell.className = "relative bg-mist dark:bg-neutral-800 flex items-center justify-center";
+        const label = document.createElement("span");
+        label.className = "text-xs text-charcoal dark:text-cloud truncate px-2";
+        label.textContent = name;
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.setAttribute("aria-label", "移除來源");
+        removeBtn.className = "absolute top-1 right-1 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud";
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => removeSource(name));
+        cell.append(label, removeBtn);
+        previewGrid.appendChild(cell);
+      });
+    }
+
+    function applyViewMode(mode) {
+      const isMulti = mode === "multi";
+      document.body.dataset.liveViewMode = mode;
+      multiviewIconSingle.classList.toggle("hidden", isMulti);
+      multiviewIconGrid.classList.toggle("hidden", !isMulti);
+      streamersSingleView.classList.toggle("hidden", isMulti);
+      streamersMultiView.classList.toggle("hidden", !isMulti);
+      sourcePickerPopup.classList.add("hidden");
+      if (isMulti) {
+        renderPreviewGrid();
+      } else {
+        previewGrid.classList.add("hidden");
+        previewName.classList.remove("hidden");
+        previewName.textContent = selectedName;
+      }
+    }
+
+    // 帶著指定實況主進來時一律單屏,不套用 localStorage 殘留的多屏偏好
+    applyViewMode(preselect ? "single" : (localStorage.getItem("liveViewMode") || "single"));
+    multiviewToggle.addEventListener("click", () => {
+      const next = document.body.dataset.liveViewMode === "multi" ? "single" : "multi";
+      applyViewMode(next);
+      localStorage.setItem("liveViewMode", next);
+    });
+
+    addSourceBtn.addEventListener("click", () => {
+      sourcePickerPopup.classList.toggle("hidden");
+    });
+
+    document.querySelectorAll(".source-picker-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (addedSources.size >= MAX_SOURCES) return;
+        addedSources.add(el.dataset.name);
+        renderAddedSources();
+        renderPreviewGrid();
+        sourcePickerPopup.classList.add("hidden");
+      });
+    });
+  })();
+</script>
+{% endblock %}

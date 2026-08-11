@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+  <h1 class="text-sm text-charcoal dark:text-cloud mb-4">設定</h1>
+
+  <div class="border-2 border-cloud dark:border-neutral-700">
+    <div class="flex items-center justify-between px-4 py-3">
+      <span class="text-sm text-charcoal dark:text-cloud">字體</span>
+      <div class="flex gap-4 text-xs">
+        <button type="button" id="font-option-pixel" data-mode="pixel" class="settings-font-option text-ink dark:text-stone">像素</button>
+        <button type="button" id="font-option-default" data-mode="default" class="settings-font-option text-ink dark:text-stone">預設</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const options = document.querySelectorAll(".settings-font-option");
+
+    function applyFontMode(mode) {
+      document.body.classList.toggle("font-pixel", mode !== "default");
+      options.forEach((btn) => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle("text-charcoal", active);
+        btn.classList.toggle("dark:text-cloud", active);
+        btn.classList.toggle("underline", active);
+        btn.classList.toggle("text-ink", !active);
+        btn.classList.toggle("dark:text-stone", !active);
+      });
+    }
+
+    applyFontMode(localStorage.getItem("fontMode") || "pixel");
+    options.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        localStorage.setItem("fontMode", btn.dataset.mode);
+        applyFontMode(btn.dataset.mode);
+      });
+    });
+  })();
+</script>
+{% endblock %}

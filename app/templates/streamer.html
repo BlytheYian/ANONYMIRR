@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_icons.html" import platform_icon %}
+
+{% block content %}
+{% if not person %}
+<p class="text-sm text-ink dark:text-stone">找不到這位實況主。</p>
+{% else %}
+<div class="max-w-5xl mx-auto flex flex-col-reverse lg:flex-row gap-8">
+  <div class="flex-1 min-w-0">
+    {% set channel_platforms = person.links | map(attribute='platform') | unique | list %}
+    <div class="flex items-center border-b-2 border-cloud dark:border-neutral-700 mb-4">
+      <button type="button" class="content-tab px-4 py-2 text-sm border-b-2 -mb-0.5" data-tab="videos">影片</button>
+      <button type="button" class="content-tab px-4 py-2 text-sm border-b-2 -mb-0.5" data-tab="posts">貼文</button>
+      {% if channel_platforms %}
+      <button type="button" id="channel-filter" class="hidden ml-auto mb-1 px-2 py-1 text-xs text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">
+        <span id="channel-filter-label">全部</span>
+      </button>
+      {% endif %}
+    </div>
+
+    <div id="panel-videos" class="tab-panel">
+      {% if streamer_items %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        {% for item in streamer_items %}
+        <div class="video-card flex flex-col gap-2 transition-transform duration-200 hover:scale-105" data-platform="{{ item.platform }}">
+          <a href="/video/{{ item.id }}" class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block">
+            {{ platform_icon(item.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
+          </a>
+          <div>
+            <a href="/video/{{ item.id }}" class="text-charcoal dark:text-cloud text-sm line-clamp-2 block">{{ item.title }}</a>
+            <p class="text-xs text-ink dark:text-stone mt-1">{{ item.published_at }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-xs text-ink dark:text-stone">目前沒有影片</p>
+      {% endif %}
+    </div>
+
+    <div id="panel-posts" class="tab-panel hidden">
+      {% if streamer_posts %}
+      <div class="flex flex-col gap-4">
+        {% for post in streamer_posts %}
+        <a href="/post/{{ post.id }}" class="block bg-white dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 p-4 hover:bg-cream dark:hover:bg-neutral-700 transition-colors">
+          <div class="flex items-center gap-2 mb-2">
+            {{ platform_icon(post.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
+            <p class="text-xs text-ink dark:text-stone">{{ post.published_at }}</p>
+          </div>
+          <p class="text-sm text-charcoal dark:text-cloud">{{ post.content }}</p>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-xs text-ink dark:text-stone">目前沒有貼文</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% include "_streamer_sidebar.html" %}
+</div>
+
+<script>
+  (function () {
+    const tabs = document.querySelectorAll(".content-tab");
+    const panels = {
+      videos: document.getElementById("panel-videos"),
+      posts: document.getElementById("panel-posts"),
+    };
+    const filterBtn = document.getElementById("channel-filter");
+    const filterLabel = document.getElementById("channel-filter-label");
+
+    function showTab(tab) {
+      tabs.forEach((t) => {
+        const active = t.dataset.tab === tab;
+        t.classList.toggle("border-charcoal", active);
+        t.classList.toggle("dark:border-cloud", active);
+        t.classList.toggle("text-charcoal", active);
+        t.classList.toggle("dark:text-cloud", active);
+        t.classList.toggle("border-transparent", !active);
+        t.classList.toggle("text-ink", !active);
+        t.classList.toggle("dark:text-stone", !active);
+      });
+      Object.entries(panels).forEach(([key, el]) => el.classList.toggle("hidden", key !== tab));
+      if (filterBtn) filterBtn.classList.toggle("hidden", tab !== "videos");
+    }
+
+    tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+    showTab("videos");
+
+    if (filterBtn) {
+      const platforms = [null, ...new Set(
+        Array.from(document.querySelectorAll(".video-card")).map((card) => card.dataset.platform)
+      )];
+      const cards = document.querySelectorAll(".video-card");
+      let filterIndex = 0;
+
+      function applyFilter() {
+        const current = platforms[filterIndex];
+        filterLabel.textContent = current || "全部";
+        cards.forEach((card) => {
+          card.classList.toggle("hidden", current !== null && card.dataset.platform !== current);
+        });
+      }
+
+      filterBtn.addEventListener("click", () => {
+        filterIndex = (filterIndex + 1) % platforms.length;
+        applyFilter();
+      });
+    }
+  })();
+</script>
+{% endif %}
+{% endblock %}

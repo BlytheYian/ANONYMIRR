@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+  {% for group in groups %}
+  <a
+    href="/watchlist/{{ group.name }}"
+    class="relative border-2 border-cloud dark:border-neutral-700 p-4 flex flex-col items-center gap-3 hover:bg-cream dark:hover:bg-neutral-700 transition-colors overflow-hidden"
+    {% if group.pic %}style="background-image: url('{{ group.pic }}'); background-size: cover; background-position: center;"{% endif %}
+  >
+    {% if group.pic %}<div class="absolute inset-0 bg-black/40"></div>{% endif %}
+    <div class="relative flex -space-x-3">
+      {% for member in group.members[:4] %}
+      <span class="w-10 h-10 pixel-circle bg-mist dark:bg-neutral-700 border-2 border-white dark:border-neutral-900 flex items-center justify-center text-xs text-charcoal dark:text-cloud">{{ member.name[0] }}</span>
+      {% endfor %}
+    </div>
+    <div class="relative text-center">
+      <p class="text-sm {% if group.pic %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{{ group.name }}</p>
+      <p class="text-xs {% if group.pic %}text-cloud{% else %}text-ink dark:text-stone{% endif %}">{{ group.members|length }} 位</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% include "_watchlist_fab.html" %}
+{% endblock %}

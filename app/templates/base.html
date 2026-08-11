@@ -1,0 +1,175 @@
+{% from "_icons.html" import settings_icon, search_icon, close_icon, bookmark_icon, bookmark_icon_outline, sun_icon, moon_icon %}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ANONYMIRR{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    @font-face {
+      font-family: "FusionPixel";
+      src: url("/static/fonts/fusion-pixel-10px-proportional-zh_hans.ttf") format("truetype");
+      font-display: swap;
+    }
+    .pixel-circle {
+      clip-path: polygon(
+        31.25% 0%, 68.75% 0%, 68.75% 6.25%, 81.25% 6.25%, 81.25% 12.5%,
+        87.5% 12.5%, 87.5% 18.75%, 93.75% 18.75%, 93.75% 31.25%, 100% 31.25%,
+        100% 68.75%, 93.75% 68.75%, 93.75% 81.25%, 87.5% 81.25%, 87.5% 87.5%,
+        81.25% 87.5%, 81.25% 93.75%, 68.75% 93.75%, 68.75% 100%, 31.25% 100%,
+        31.25% 93.75%, 18.75% 93.75%, 18.75% 87.5%, 12.5% 87.5%, 12.5% 81.25%,
+        6.25% 81.25%, 6.25% 68.75%, 0% 68.75%, 0% 31.25%, 6.25% 31.25%,
+        6.25% 18.75%, 12.5% 18.75%, 12.5% 12.5%, 18.75% 12.5%, 18.75% 6.25%,
+        31.25% 6.25%
+      );
+    }
+    .scrollbar-hidden {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .scrollbar-hidden::-webkit-scrollbar {
+      display: none;
+    }
+    input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            blush: "#E8CCC5",
+            cream: "#F6E7C6",
+            mist: "#BDCED3",
+            stone: "#BBB9B2",
+            sage: "#CFD4AE",
+            ink: "#807E79",
+            charcoal: "#4F4D49",
+            cloud: "#E3E3E3",
+          },
+          fontFamily: {
+            pixel: ['"FusionPixel"', "system-ui"],
+          },
+          borderRadius: {
+            none: "0px",
+          },
+        },
+      },
+    };
+  </script>
+  <script>
+    (function () {
+      const stored = localStorage.getItem("theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const isDark = stored ? stored === "dark" : prefersDark;
+      document.documentElement.classList.toggle("dark", isDark);
+    })();
+  </script>
+  <script>
+    window.Collections = (function () {
+      const KEY = "collectedItems";
+      function getAll() {
+        try {
+          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        } catch (e) {
+          return [];
+        }
+      }
+      function isCollected(type, id) {
+        return getAll().includes(type + ":" + id);
+      }
+      function toggle(type, id) {
+        const key = type + ":" + id;
+        const items = getAll();
+        const idx = items.indexOf(key);
+        if (idx === -1) {
+          items.push(key);
+        } else {
+          items.splice(idx, 1);
+        }
+        localStorage.setItem(KEY, JSON.stringify(items));
+        return idx === -1;
+      }
+      return { isCollected, toggle, getAll };
+    })();
+  </script>
+</head>
+<body class="bg-white text-charcoal dark:bg-neutral-900 dark:text-cloud h-screen font-pixel flex flex-col overflow-x-hidden">
+  <header class="shrink-0 flex items-center gap-4 px-6 py-3 border-b-2 border-cloud dark:border-neutral-700">
+    <a href="/" class="text-xl font-pixel shrink-0">ANONYMIRR</a>
+    <div class="ml-auto flex items-center gap-5">
+      <div class="relative w-96">
+        <span class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">
+          {{ search_icon("w-3.5 h-3.5 fill-ink dark:fill-stone") }}
+        </span>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="搜尋貼文、影片、直播、用戶..."
+          class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm pl-8 pr-7 py-1.5 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+        >
+        <button
+          type="button"
+          id="global-search-clear"
+          aria-label="清除搜尋"
+          class="hidden absolute right-2 top-1/2 -translate-y-1/2"
+        >
+          {{ close_icon("w-3 h-3 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+        </button>
+      </div>
+      <a href="/favorites" id="favorites-btn" aria-label="收藏" class="group relative p-1 w-7 h-7 flex items-center justify-center">
+        <span class="block group-hover:hidden">{{ bookmark_icon_outline("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+        <span class="hidden group-hover:block">{{ bookmark_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
+      </a>
+      <button id="theme-toggle" aria-label="切換日夜模式" class="p-1">
+        {{ sun_icon() }}
+        {{ moon_icon() }}
+      </button>
+    </div>
+  </header>
+  <div class="flex flex-1 min-h-0">
+    <aside class="w-32 shrink-0 border-r-2 border-cloud dark:border-neutral-700 flex flex-col">
+      <nav class="flex flex-col gap-5 p-4 text-sm">
+        <a href="/watchlist" class="text-ink hover:text-charcoal dark:hover:text-cloud">追蹤中</a>
+        <a href="/feed" class="text-ink hover:text-charcoal dark:hover:text-cloud">動態牆</a>
+        <a href="/live" class="text-ink hover:text-charcoal dark:hover:text-cloud">直播區</a>
+      </nav>
+      <div class="mt-auto flex justify-end p-4">
+        <a href="/settings" id="settings-btn" aria-label="設定" class="p-1">
+          {{ settings_icon() }}
+        </a>
+      </div>
+    </aside>
+    <main class="scrollbar-hidden flex-1 min-w-0 overflow-y-auto px-6 py-8">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script>
+    const toggle = document.getElementById("theme-toggle");
+    toggle.addEventListener("click", () => {
+      const isDark = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", isDark);
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+    });
+
+    document.body.classList.toggle("font-pixel", (localStorage.getItem("fontMode") || "pixel") !== "default");
+
+    const searchInput = document.getElementById("global-search");
+    const searchClear = document.getElementById("global-search-clear");
+    searchInput.addEventListener("input", () => {
+      searchClear.classList.toggle("hidden", !searchInput.value);
+    });
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      searchClear.classList.add("hidden");
+      searchInput.focus();
+      searchInput.dispatchEvent(new Event("input"));
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_icons.html" import platform_icon %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto flex flex-col gap-4">
+  {% for entry in entries %}
+  <div class="bg-white dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 p-4 flex flex-col gap-2">
+    <div class="flex items-center gap-2">
+      <a href="/streamer/{{ entry.creator_id }}" class="shrink-0">
+        <span class="w-10 h-10 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-sm text-charcoal dark:text-cloud">{{ entry.author[0] }}</span>
+      </a>
+      <div class="flex-1 min-w-0">
+        <a href="/streamer/{{ entry.creator_id }}" class="text-sm text-charcoal dark:text-cloud truncate block w-fit hover:underline">{{ entry.author }}</a>
+        <p class="text-xs text-ink dark:text-stone">{{ entry.published_at }}</p>
+      </div>
+      {{ platform_icon(entry.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
+    </div>
+    {% if entry.type == 'video' %}
+    <p class="text-sm text-charcoal dark:text-cloud">上傳了新影片</p>
+    <div class="aspect-video bg-mist dark:bg-neutral-700 border-2 border-cloud dark:border-neutral-700 flex items-center px-3">
+      <p class="text-sm text-charcoal dark:text-cloud line-clamp-2">{{ entry.title }}</p>
+    </div>
+    {% else %}
+    <p class="text-sm text-charcoal dark:text-cloud">{{ entry.content }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
