@@ -65,7 +65,10 @@
 
   {% if live_link %}
   <a href="/live?streamer={{ person.name }}" class="mt-4 border-2 border-cloud dark:border-neutral-700 block hover:bg-cream dark:hover:bg-neutral-700 transition-colors">
-    <div class="relative aspect-video bg-mist dark:bg-neutral-800">
+    <div
+      class="relative aspect-video bg-mist dark:bg-neutral-800 bg-cover bg-center"
+      {% if live_link.live_thumbnail_url %}style="background-image: url('{{ live_link.live_thumbnail_url }}');"{% endif %}
+    >
       {{ platform_icon(live_link.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
     </div>
     <p class="p-3 text-xs text-charcoal dark:text-cloud line-clamp-2">{{ live_link.live_title or '直播中' }}</p>

@@ -6,8 +6,15 @@
   data-platform="{{ result.platform }}"
   data-account-name="{{ result.display_name }}"
   data-url="{{ result.url }}"
+  data-avatar-url="{{ result.avatar_url or '' }}"
+  data-follower-count="{{ result.follower_count if result.follower_count is not none else '' }}"
 >
   {{ platform_icon(result.platform, "w-3.5 h-3.5 fill-ink dark:fill-stone shrink-0") }}
+  {% if result.avatar_display_url %}
+  <img src="{{ result.avatar_display_url }}" alt="" class="w-5 h-5 pixel-circle object-cover shrink-0">
+  {% else %}
+  <span class="w-5 h-5 pixel-circle bg-mist dark:bg-neutral-700 shrink-0"></span>
+  {% endif %}
   <span class="text-xs text-charcoal dark:text-cloud truncate flex-1 min-w-0">{{ result.display_name }}</span>
   <span class="text-[0.65rem] text-ink dark:text-stone shrink-0">{{ result.followers }}</span>
 </button>

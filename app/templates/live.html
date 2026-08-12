@@ -27,9 +27,20 @@
           <button
             class="live-streamer-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
             data-name="{{ streamer.name }}"
+            data-avatar-url="{{ streamer.avatar_url or '' }}"
+            data-thumbnail-url="{{ streamer.live_thumbnail_url or '' }}"
           >
-            <span class="w-8 h-8 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs shrink-0">{{ streamer.name[0] }}</span>
-            <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.name }}</span>
+            <span class="w-8 h-8 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs shrink-0 overflow-hidden">
+              {% if streamer.avatar_url %}
+              <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
+              {% else %}
+              {{ streamer.name[0] }}
+              {% endif %}
+            </span>
+            <span class="flex-1 min-w-0 flex flex-col">
+              <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.live_title or streamer.name }}</span>
+              <span class="text-[0.65rem] text-ink dark:text-stone truncate">{{ streamer.name }}</span>
+            </span>
           </button>
           {% endfor %}
         </div>
@@ -51,8 +62,15 @@
           <button
             class="source-picker-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
             data-name="{{ streamer.name }}"
+            data-avatar-url="{{ streamer.avatar_url or '' }}"
           >
-            <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0">{{ streamer.name[0] }}</span>
+            <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0 overflow-hidden">
+              {% if streamer.avatar_url %}
+              <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
+              {% else %}
+              {{ streamer.name[0] }}
+              {% endif %}
+            </span>
             <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.name }}</span>
           </button>
           {% endfor %}
@@ -78,6 +96,7 @@
 <script>
   (function () {
     const items = document.querySelectorAll(".live-streamer-item");
+    const previewEl = document.getElementById("live-preview");
     const previewName = document.getElementById("live-preview-name");
     let selectedName = "";
 
@@ -87,6 +106,10 @@
       selectedName = el.dataset.name;
       if (document.body.dataset.liveViewMode !== "multi") {
         previewName.textContent = selectedName;
+        const thumbnailUrl = el.dataset.thumbnailUrl;
+        previewEl.style.backgroundImage = thumbnailUrl ? `url('${thumbnailUrl}')` : "";
+        previewEl.classList.toggle("bg-cover", !!thumbnailUrl);
+        previewEl.classList.toggle("bg-center", !!thumbnailUrl);
       }
     }
 
@@ -131,7 +154,7 @@
     const addSourceBtn = document.getElementById("add-source-btn");
     const addedSourcesList = document.getElementById("added-sources-list");
     const noSourcesMsg = document.getElementById("no-sources-msg");
-    const addedSources = new Set();
+    const addedSources = new Map();
 
     function gridDimsFor(count) {
       if (count <= 1) return [1, 1];
@@ -150,12 +173,20 @@
     function renderAddedSources() {
       addedSourcesList.querySelectorAll(".added-source-item").forEach((el) => el.remove());
       noSourcesMsg.classList.toggle("hidden", addedSources.size > 0);
-      addedSources.forEach((name) => {
+      addedSources.forEach((avatarUrl, name) => {
         const item = document.createElement("div");
         item.className = "added-source-item flex items-center gap-2 px-3 py-2";
         const avatar = document.createElement("span");
-        avatar.className = "w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0";
-        avatar.textContent = name[0];
+        avatar.className = "w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0 overflow-hidden";
+        if (avatarUrl) {
+          const img = document.createElement("img");
+          img.src = avatarUrl;
+          img.alt = "";
+          img.className = "w-full h-full object-cover";
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = name[0];
+        }
         const label = document.createElement("span");
         label.className = "flex-1 min-w-0 text-xs text-charcoal dark:text-cloud truncate";
         label.textContent = name;
@@ -171,7 +202,7 @@
     }
 
     function renderPreviewGrid() {
-      const names = Array.from(addedSources);
+      const names = Array.from(addedSources.keys());
       previewGrid.innerHTML = "";
 
       if (names.length === 0) {
@@ -213,11 +244,18 @@
       streamersMultiView.classList.toggle("hidden", !isMulti);
       sourcePickerPopup.classList.add("hidden");
       if (isMulti) {
+        previewEl.style.backgroundImage = "";
+        previewEl.classList.remove("bg-cover", "bg-center");
         renderPreviewGrid();
       } else {
         previewGrid.classList.add("hidden");
         previewName.classList.remove("hidden");
         previewName.textContent = selectedName;
+        const selectedItem = Array.from(items).find((el) => el.dataset.name === selectedName);
+        const thumbnailUrl = selectedItem ? selectedItem.dataset.thumbnailUrl : "";
+        previewEl.style.backgroundImage = thumbnailUrl ? `url('${thumbnailUrl}')` : "";
+        previewEl.classList.toggle("bg-cover", !!thumbnailUrl);
+        previewEl.classList.toggle("bg-center", !!thumbnailUrl);
       }
     }
 
@@ -236,7 +274,7 @@
     document.querySelectorAll(".source-picker-item").forEach((el) => {
       el.addEventListener("click", () => {
         if (addedSources.size >= MAX_SOURCES) return;
-        addedSources.add(el.dataset.name);
+        addedSources.set(el.dataset.name, el.dataset.avatarUrl || "");
         renderAddedSources();
         renderPreviewGrid();
         sourcePickerPopup.classList.add("hidden");

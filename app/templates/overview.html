@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_icons.html" import chevron_icon %}
+{% from "_icons.html" import chevron_icon, pencil_icon %}
 
 {% block content %}
 <style>
@@ -59,7 +59,20 @@
     </a>
     <h1 class="text-base text-charcoal dark:text-cloud">{{ group_name }}</h1>
   </div>
-  <button id="view-toggle" aria-label="切換排列方式" class="p-1">
+  <div class="flex items-center gap-3">
+    {% if group_name != "未分組" %}
+    <button
+      type="button"
+      aria-label="編輯分組名稱"
+      class="p-1"
+      hx-get="/watchlist/groups/{{ group_name }}/edit-form"
+      hx-target="#modal-root"
+      hx-swap="innerHTML"
+    >
+      {{ pencil_icon("w-4 h-4 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+    </button>
+    {% endif %}
+    <button id="view-toggle" aria-label="切換排列方式" class="p-1">
     <svg id="icon-grid" viewBox="0 0 8 8" class="w-5 h-5 fill-charcoal dark:fill-cloud" shape-rendering="crispEdges">
       <rect x="0" y="0" width="3" height="3"/>
       <rect x="5" y="0" width="3" height="3"/>
@@ -71,7 +84,8 @@
       <rect x="0" y="3" width="8" height="1"/>
       <rect x="0" y="6" width="8" height="1"/>
     </svg>
-  </button>
+    </button>
+  </div>
 </div>
 
 <div id="people-container" data-view="grid">
@@ -79,8 +93,12 @@
   <div class="person-item flex flex-col items-center gap-2 group"{% if person.live_platform %} data-live-platform="{{ person.live_platform }}"{% endif %}>
     <a href="/streamer/{{ person.id }}" class="person-avatar relative w-36 h-36 block">
       <div class="live-ring pixel-circle w-full h-full p-0.5 bg-cloud dark:bg-neutral-700 group-hover:bg-stone dark:group-hover:bg-neutral-500 transition-colors">
-        <div class="pixel-circle w-full h-full bg-mist dark:bg-neutral-800 flex items-center justify-center">
+        <div class="pixel-circle w-full h-full bg-mist dark:bg-neutral-800 flex items-center justify-center overflow-hidden">
+          {% if person.avatar_url %}
+          <img src="{{ person.avatar_url }}" alt="" class="w-full h-full object-cover">
+          {% else %}
           <span class="text-charcoal dark:text-cloud text-lg">{{ person.name[0] }}</span>
+          {% endif %}
         </div>
       </div>
     </a>

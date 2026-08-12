@@ -13,11 +13,20 @@
     <div id="live-carousel" class="relative h-72 overflow-hidden">
       {% for streamer in live_streamers %}
       <div class="live-card absolute top-1/2 left-1/2 w-[45rem] bg-white dark:bg-neutral-900 border-2 border-cloud dark:border-neutral-700 flex cursor-pointer" data-index="{{ loop.index0 }}" data-name="{{ streamer.name }}">
-        <div class="flex-1 aspect-video bg-mist dark:bg-neutral-800"></div>
+        <div
+          class="flex-1 aspect-video bg-mist dark:bg-neutral-800 bg-cover bg-center"
+          {% if streamer.live_thumbnail_url %}style="background-image: url('{{ streamer.live_thumbnail_url }}');"{% endif %}
+        ></div>
         <div class="w-56 shrink-0 border-l-2 border-cloud dark:border-neutral-700 p-3 flex flex-col justify-center gap-3">
           <p class="text-xs text-charcoal dark:text-cloud line-clamp-2">{{ streamer.live_title or '' }}</p>
           <a href="/streamer/{{ streamer.id }}" class="flex items-center gap-1 w-fit">
-            <span class="w-5 h-5 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] text-charcoal dark:text-cloud shrink-0">{{ streamer.name[0] }}</span>
+            <span class="w-5 h-5 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] text-charcoal dark:text-cloud shrink-0 overflow-hidden">
+              {% if streamer.avatar_url %}
+              <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
+              {% else %}
+              {{ streamer.name[0] }}
+              {% endif %}
+            </span>
             <p class="text-xs text-ink dark:text-stone truncate">{{ streamer.name }}</p>
           </a>
         </div>
@@ -39,7 +48,11 @@
     <div id="updates-scroll" class="scrollbar-hidden flex gap-4 overflow-x-auto snap-x snap-mandatory py-3 pl-10 pr-8">
       {% for item in today_items %}
       <div class="snap-start shrink-0 w-56 flex flex-col gap-2 transition-transform duration-200 hover:scale-105">
-        <a href="/video/{{ item.id }}" class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block">
+        <a
+          href="/video/{{ item.id }}"
+          class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block bg-cover bg-center"
+          {% if item.thumbnail_url %}style="background-image: url('{{ item.thumbnail_url }}');"{% endif %}
+        >
           {{ platform_icon(item.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
         </a>
         <div>

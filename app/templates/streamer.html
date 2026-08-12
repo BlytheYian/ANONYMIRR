@@ -23,7 +23,11 @@
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {% for item in streamer_items %}
         <div class="video-card flex flex-col gap-2 transition-transform duration-200 hover:scale-105" data-platform="{{ item.platform }}">
-          <a href="/video/{{ item.id }}" class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block">
+          <a
+            href="/video/{{ item.id }}"
+            class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block bg-cover bg-center"
+            {% if item.thumbnail_url %}style="background-image: url('{{ item.thumbnail_url }}');"{% endif %}
+          >
             {{ platform_icon(item.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
           </a>
           <div>
