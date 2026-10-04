@@ -1,54 +1,91 @@
 {% extends "base.html" %}
-{% from "_icons.html" import platform_icon %}
+{% from "_icons.html" import chevron_icon, platform_icon %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto">
+<div>
   <h1 class="text-sm text-charcoal dark:text-cloud mb-4">收藏</h1>
 
-  <div id="favorites-list" class="flex flex-col gap-4">
-    {% for entry in entries %}
+  {% if folder_id %}
+  <h2 class="text-sm text-charcoal dark:text-cloud mb-3">{{ folder_name }}</h2>
+  {% if items %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    {% for item in items %}
+    <div class="video-card flex flex-col gap-2 transition-transform duration-200 hover:scale-105">
+      <a
+        href="/video/{{ item.id }}"
+        class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block bg-cover bg-center"
+        {% if item.thumbnail_url %}style="background-image: url('{{ item.thumbnail_url }}');"{% endif %}
+      >
+        {{ platform_icon(item.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
+      </a>
+      <div>
+        <a href="/video/{{ item.id }}" class="text-charcoal dark:text-cloud text-sm line-clamp-2 block">{{ item.title }}</a>
+        <p class="text-xs text-ink dark:text-stone mt-1">{{ item.author }} · {{ item.published_at }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-xs text-ink dark:text-stone">這個資料夾還沒有收藏任何影片</p>
+  {% endif %}
+  {% else %}
+  <p class="text-xs text-ink dark:text-stone">還沒有資料夾,從右側新增一個</p>
+  {% endif %}
+</div>
+
+<button
+  type="button"
+  id="folder-drawer-toggle"
+  aria-label="資料夾清單"
+  class="fixed right-0 top-1/2 -translate-y-1/2 z-50 w-6 h-16 flex items-center justify-center bg-white dark:bg-neutral-900 border-2 border-r-0 border-cloud dark:border-neutral-700"
+>
+  <span id="folder-drawer-icon-closed">{{ chevron_icon("left", "w-4 h-4 fill-charcoal dark:fill-cloud") }}</span>
+  <span id="folder-drawer-icon-open" class="hidden">{{ chevron_icon("right", "w-4 h-4 fill-charcoal dark:fill-cloud") }}</span>
+</button>
+
+<aside
+  id="folder-drawer"
+  class="fixed top-0 right-0 bottom-0 z-40 w-52 bg-white dark:bg-neutral-900 border-l-2 border-cloud dark:border-neutral-700 overflow-y-auto scrollbar-hidden transform translate-x-full transition-transform duration-300 flex flex-col"
+>
+  <h2 class="px-4 py-3 text-sm text-charcoal dark:text-cloud border-b-2 border-cloud dark:border-neutral-700">資料夾</h2>
+  <div class="flex-1 overflow-y-auto scrollbar-hidden">
+    {% for folder in folders %}
     <a
-      href="{{ '/video/' + entry.id|string if entry.type == 'video' else '/post/' + entry.id|string }}"
-      class="favorite-entry hidden bg-white dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 p-4 flex-col gap-2"
-      data-item-type="{{ entry.type }}"
-      data-item-id="{{ entry.id }}"
+      href="/favorites/{{ folder.id }}"
+      class="block px-4 py-2 text-xs border-t border-cloud dark:border-neutral-700 {{ 'bg-cream dark:bg-neutral-800 text-charcoal dark:text-cloud' if folder.id == folder_id else 'text-ink dark:text-stone hover:bg-cream dark:hover:bg-neutral-800' }}"
     >
-      <div class="flex items-center gap-2">
-        <span class="w-10 h-10 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-sm text-charcoal dark:text-cloud shrink-0">{{ entry.author[0] }}</span>
-        <div class="flex-1 min-w-0">
-          <p class="text-sm text-charcoal dark:text-cloud truncate">{{ entry.author }}</p>
-          <p class="text-xs text-ink dark:text-stone">{{ entry.published_at }}</p>
-        </div>
-        {{ platform_icon(entry.platform, "w-4 h-4 fill-ink dark:fill-stone shrink-0") }}
-      </div>
-      {% if entry.type == 'video' %}
-      <div class="aspect-video bg-mist dark:bg-neutral-700 border-2 border-cloud dark:border-neutral-700 flex items-center px-3">
-        <p class="text-sm text-charcoal dark:text-cloud line-clamp-2">{{ entry.title }}</p>
-      </div>
-      {% else %}
-      <p class="text-sm text-charcoal dark:text-cloud">{{ entry.content }}</p>
-      {% endif %}
+      <span class="truncate">{{ folder.name }}</span>
     </a>
     {% endfor %}
   </div>
-
-  <p id="favorites-empty" class="hidden text-xs text-ink dark:text-stone">目前沒有收藏的內容。</p>
-</div>
+  <form hx-post="/favorites/folders" hx-target="body" hx-swap="none" class="p-2 border-t-2 border-cloud dark:border-neutral-700">
+    <input
+      type="text"
+      name="name"
+      placeholder="+ 新增資料夾"
+      required
+      autocomplete="off"
+      class="w-full text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+    >
+  </form>
+</aside>
 
 <script>
   (function () {
-    const entries = document.querySelectorAll(".favorite-entry");
-    const empty = document.getElementById("favorites-empty");
-    let visibleCount = 0;
+    const toggle = document.getElementById("folder-drawer-toggle");
+    const drawer = document.getElementById("folder-drawer");
+    const iconClosed = document.getElementById("folder-drawer-icon-closed");
+    const iconOpen = document.getElementById("folder-drawer-icon-open");
 
-    entries.forEach((entry) => {
-      const collected = window.Collections.isCollected(entry.dataset.itemType, entry.dataset.itemId);
-      entry.classList.toggle("hidden", !collected);
-      entry.classList.toggle("flex", collected);
-      if (collected) visibleCount += 1;
+    let isOpen = false;
+    toggle.addEventListener("click", () => {
+      isOpen = !isOpen;
+      drawer.classList.toggle("translate-x-full", !isOpen);
+      drawer.classList.toggle("translate-x-0", isOpen);
+      iconClosed.classList.toggle("hidden", isOpen);
+      iconOpen.classList.toggle("hidden", !isOpen);
+      toggle.style.right = isOpen ? "13rem" : "0px";
     });
-
-    empty.classList.toggle("hidden", visibleCount > 0);
   })();
 </script>
 {% endblock %}

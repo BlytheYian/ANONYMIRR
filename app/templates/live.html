@@ -1,11 +1,42 @@
 {% extends "base.html" %}
-{% from "_icons.html" import grid_view_icon, single_view_icon, plus_icon, comment_icon %}
+{% from "_icons.html" import grid_view_icon, single_view_icon, plus_icon, comment_icon, platform_icon %}
 
 {% block content %}
+<style>
+  .marquee-wrap {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .marquee-track {
+    display: inline-flex;
+    width: max-content;
+  }
+  .marquee-copy {
+    padding-right: 1.5rem;
+    white-space: nowrap;
+  }
+  .marquee-scrolling .marquee-track {
+    animation-name: marquee-scroll;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  @keyframes marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+</style>
 <section class="mx-auto -my-5 sm:h-full sm:flex sm:flex-col" id="live-root" data-preselect="{{ selected_streamer or '' }}">
   <div class="border-2 border-cloud dark:border-neutral-700 flex flex-col sm:flex-row sm:flex-1 sm:min-h-0">
     <div id="live-preview" class="flex-1 aspect-video sm:aspect-auto bg-mist dark:bg-neutral-800 flex items-center justify-center overflow-hidden">
       <p id="live-preview-name" class="text-charcoal dark:text-cloud text-sm"></p>
+      <iframe
+        id="live-preview-frame"
+        class="hidden w-full h-full border-0"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
       <div id="live-preview-grid" class="hidden w-full h-full grid gap-0.5 bg-cloud dark:bg-neutral-700"></div>
     </div>
     <div class="w-full sm:w-64 shrink-0 border-t-2 sm:border-t-0 sm:border-l-2 border-cloud dark:border-neutral-700 flex flex-col">
@@ -24,24 +55,56 @@
       <div id="panel-streamers" class="relative max-h-40 sm:max-h-none sm:flex-1 sm:min-h-0 overflow-y-auto scrollbar-hidden flex flex-col">
         <div id="streamers-single-view" class="flex flex-col">
           {% for streamer in live_streamers %}
-          <button
-            class="live-streamer-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
-            data-name="{{ streamer.name }}"
-            data-avatar-url="{{ streamer.avatar_url or '' }}"
-            data-thumbnail-url="{{ streamer.live_thumbnail_url or '' }}"
-          >
-            <span class="w-8 h-8 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs shrink-0 overflow-hidden">
-              {% if streamer.avatar_url %}
-              <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
-              {% else %}
-              {{ streamer.name[0] }}
-              {% endif %}
-            </span>
-            <span class="flex-1 min-w-0 flex flex-col">
-              <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.live_title or streamer.name }}</span>
-              <span class="text-[0.65rem] text-ink dark:text-stone truncate">{{ streamer.name }}</span>
-            </span>
-          </button>
+          <div class="relative">
+            <button
+              class="live-streamer-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors w-full"
+              data-name="{{ streamer.name }}"
+              data-avatar-url="{{ streamer.avatar_url or '' }}"
+              data-thumbnail-url="{{ streamer.live_thumbnail_url or '' }}"
+              data-embed-url="{{ streamer.embed_url or '' }}"
+              data-platform="{{ streamer.platform }}"
+            >
+              <span class="w-8 h-8 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs shrink-0 overflow-hidden">
+                {% if streamer.avatar_url %}
+                <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                {{ streamer.name[0] }}
+                {% endif %}
+              </span>
+              <span class="flex-1 min-w-0 flex flex-col">
+                <span class="marquee-wrap text-xs text-charcoal dark:text-cloud">
+                  <span class="marquee-track"><span class="marquee-copy">{{ streamer.live_title or streamer.name }}</span></span>
+                </span>
+                <span class="flex items-center gap-1 min-w-0">
+                  <span class="streamer-platform-icon flex shrink-0">
+                    {% for source in streamer.sources %}
+                    <span class="platform-icon-variant {{ '' if loop.first else 'hidden' }}" data-platform="{{ source.platform }}">
+                      {{ platform_icon(source.platform, "w-2.5 h-2.5 shrink-0 fill-ink dark:fill-stone") }}
+                    </span>
+                    {% endfor %}
+                  </span>
+                  <span class="text-[0.65rem] text-ink dark:text-stone truncate">{{ streamer.name }}</span>
+                </span>
+              </span>
+            </button>
+            {% if streamer.sources|length > 1 %}
+            <div class="platform-switch-menu hidden absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-1 z-10 shadow-lg">
+              {% for source in streamer.sources %}
+              <button
+                type="button"
+                class="platform-switch-item p-1 hover:bg-cream dark:hover:bg-neutral-700"
+                data-embed-url="{{ source.embed_url or '' }}"
+                data-thumbnail-url="{{ source.thumbnail_url or '' }}"
+                data-platform="{{ source.platform }}"
+                aria-label="切換到 {{ source.platform }}"
+                title="{{ source.platform }}"
+              >
+                {{ platform_icon(source.platform, "w-4 h-4 fill-charcoal dark:fill-cloud") }}
+              </button>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
           {% endfor %}
         </div>
 
@@ -59,20 +122,52 @@
 
         <div id="source-picker-popup" class="hidden absolute right-2 top-10 w-48 max-h-48 overflow-y-auto scrollbar-hidden border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 z-40 flex flex-col shadow-lg">
           {% for streamer in live_streamers %}
-          <button
-            class="source-picker-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors"
-            data-name="{{ streamer.name }}"
-            data-avatar-url="{{ streamer.avatar_url or '' }}"
-          >
-            <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0 overflow-hidden">
-              {% if streamer.avatar_url %}
-              <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
-              {% else %}
-              {{ streamer.name[0] }}
-              {% endif %}
-            </span>
-            <span class="text-xs text-charcoal dark:text-cloud truncate">{{ streamer.name }}</span>
-          </button>
+          <div class="relative">
+            <button
+              class="source-picker-item flex items-center gap-2 px-3 py-2 text-left shrink-0 hover:bg-cream dark:hover:bg-neutral-700 transition-colors w-full"
+              data-name="{{ streamer.name }}"
+              data-avatar-url="{{ streamer.avatar_url or '' }}"
+              data-embed-url="{{ streamer.embed_url or '' }}"
+              data-thumbnail-url="{{ streamer.live_thumbnail_url or '' }}"
+              data-platform="{{ streamer.platform }}"
+              data-live-title="{{ streamer.live_title }}"
+            >
+              <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0 overflow-hidden">
+                {% if streamer.avatar_url %}
+                <img src="{{ streamer.avatar_url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                {{ streamer.name[0] }}
+                {% endif %}
+              </span>
+              <span class="flex-1 min-w-0 flex flex-col">
+                <span class="marquee-wrap text-xs text-charcoal dark:text-cloud">
+                  <span class="marquee-track"><span class="marquee-copy">{{ streamer.live_title or streamer.name }}</span></span>
+                </span>
+                <span class="flex items-center gap-1 min-w-0">
+                  {{ platform_icon(streamer.platform, "w-2.5 h-2.5 shrink-0 fill-ink dark:fill-stone") }}
+                  <span class="text-[0.65rem] text-ink dark:text-stone truncate">{{ streamer.name }}</span>
+                </span>
+              </span>
+            </button>
+            {% if streamer.sources|length > 1 %}
+            <div class="platform-switch-menu hidden absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-1 z-50 shadow-lg">
+              {% for source in streamer.sources %}
+              <button
+                type="button"
+                class="source-switch-item p-1 hover:bg-cream dark:hover:bg-neutral-700"
+                data-embed-url="{{ source.embed_url or '' }}"
+                data-thumbnail-url="{{ source.thumbnail_url or '' }}"
+                data-platform="{{ source.platform }}"
+                data-live-title="{{ source.live_title }}"
+                aria-label="加入 {{ source.platform }}"
+                title="{{ source.platform }}"
+              >
+                {{ platform_icon(source.platform, "w-4 h-4 fill-charcoal dark:fill-cloud") }}
+              </button>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
           {% endfor %}
         </div>
       </div>
@@ -98,22 +193,131 @@
     const items = document.querySelectorAll(".live-streamer-item");
     const previewEl = document.getElementById("live-preview");
     const previewName = document.getElementById("live-preview-name");
+    const previewFrame = document.getElementById("live-preview-frame");
     let selectedName = "";
 
-    function selectStreamer(el) {
-      items.forEach((i) => i.classList.remove("bg-cream", "dark:bg-neutral-700"));
-      el.classList.add("bg-cream", "dark:bg-neutral-700");
-      selectedName = el.dataset.name;
-      if (document.body.dataset.liveViewMode !== "multi") {
-        previewName.textContent = selectedName;
-        const thumbnailUrl = el.dataset.thumbnailUrl;
+    function renderSinglePreview(el) {
+      const name = el ? el.dataset.name : "";
+      const thumbnailUrl = el ? el.dataset.thumbnailUrl : "";
+      const embedUrl = el ? el.dataset.embedUrl : "";
+
+      if (embedUrl) {
+        previewName.classList.add("hidden");
+        previewEl.style.backgroundImage = "";
+        previewEl.classList.remove("bg-cover", "bg-center");
+        let src = embedUrl;
+        if (src.includes("player.twitch.tv")) {
+          src += "&parent=" + location.hostname;
+        }
+        if (previewFrame.dataset.currentSrc !== src) {
+          previewFrame.src = src;
+          previewFrame.dataset.currentSrc = src;
+        }
+        previewFrame.classList.remove("hidden");
+      } else {
+        previewFrame.classList.add("hidden");
+        previewFrame.src = "";
+        previewFrame.dataset.currentSrc = "";
+        previewName.classList.remove("hidden");
+        previewName.textContent = name;
         previewEl.style.backgroundImage = thumbnailUrl ? `url('${thumbnailUrl}')` : "";
         previewEl.classList.toggle("bg-cover", !!thumbnailUrl);
         previewEl.classList.toggle("bg-center", !!thumbnailUrl);
       }
     }
 
+    const MARQUEE_PAUSE_MS = 3000;
+
+    function initMarquee(wrapEl) {
+      const track = wrapEl.querySelector(".marquee-track");
+      if (!track) return;
+
+      if (track._marqueePauseTimeout) {
+        clearTimeout(track._marqueePauseTimeout);
+        track._marqueePauseTimeout = null;
+      }
+      if (track._marqueeIterationHandler) {
+        track.removeEventListener("animationiteration", track._marqueeIterationHandler);
+        track._marqueeIterationHandler = null;
+      }
+      const copies = track.querySelectorAll(".marquee-copy");
+      if (copies.length > 1) copies[1].remove();
+      wrapEl.classList.remove("marquee-scrolling");
+      track.style.animationDuration = "";
+      track.style.animationPlayState = "";
+
+      if (localStorage.getItem("marqueeEnabled") === "off") return;
+
+      requestAnimationFrame(() => {
+        const firstCopy = track.querySelector(".marquee-copy");
+        if (!firstCopy || firstCopy.scrollWidth <= wrapEl.clientWidth + 4) return;
+        track.appendChild(firstCopy.cloneNode(true));
+        requestAnimationFrame(() => {
+          const duration = Math.max(4, (track.scrollWidth / 2) / 40);
+          track.style.animationDuration = duration + "s";
+          wrapEl.classList.add("marquee-scrolling");
+          track.style.animationPlayState = "paused";
+
+          const pauseThenResume = () => {
+            track.style.animationPlayState = "paused";
+            track._marqueePauseTimeout = setTimeout(() => {
+              track.style.animationPlayState = "running";
+            }, MARQUEE_PAUSE_MS);
+          };
+
+          track._marqueeIterationHandler = pauseThenResume;
+          track.addEventListener("animationiteration", pauseThenResume);
+          pauseThenResume();
+        });
+      });
+    }
+
+    function initAllMarquees(root) {
+      (root || document).querySelectorAll(".marquee-wrap").forEach(initMarquee);
+    }
+
+    function closeAllSwitchMenus() {
+      document.querySelectorAll(".platform-switch-menu").forEach((menu) => menu.classList.add("hidden"));
+    }
+
+    function selectStreamer(el) {
+      const alreadySelected = el.classList.contains("bg-cream");
+      const switchMenu = el.parentElement.querySelector(".platform-switch-menu");
+
+      if (alreadySelected && switchMenu) {
+        const isHidden = switchMenu.classList.contains("hidden");
+        closeAllSwitchMenus();
+        switchMenu.classList.toggle("hidden", !isHidden);
+        return;
+      }
+
+      closeAllSwitchMenus();
+      items.forEach((i) => i.classList.remove("bg-cream", "dark:bg-neutral-700"));
+      el.classList.add("bg-cream", "dark:bg-neutral-700");
+      selectedName = el.dataset.name;
+      if (document.body.dataset.liveViewMode !== "multi") {
+        renderSinglePreview(el);
+      }
+    }
+
     items.forEach((el) => el.addEventListener("click", () => selectStreamer(el)));
+
+    document.querySelectorAll(".platform-switch-item").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const streamerItem = btn.closest(".relative").querySelector(".live-streamer-item");
+        streamerItem.dataset.embedUrl = btn.dataset.embedUrl || "";
+        streamerItem.dataset.thumbnailUrl = btn.dataset.thumbnailUrl || "";
+        streamerItem.dataset.platform = btn.dataset.platform || "";
+        streamerItem.querySelectorAll(".platform-icon-variant").forEach((variant) => {
+          variant.classList.toggle("hidden", variant.dataset.platform !== btn.dataset.platform);
+        });
+        closeAllSwitchMenus();
+        if (document.body.dataset.liveViewMode !== "multi") {
+          renderSinglePreview(streamerItem);
+        }
+      });
+    });
 
     const preselectName = document.getElementById("live-root").dataset.preselect;
     const preselect = preselectName && Array.from(items).find((el) => el.dataset.name === preselectName);
@@ -156,6 +360,16 @@
     const noSourcesMsg = document.getElementById("no-sources-msg");
     const addedSources = new Map();
 
+    function buildMultiEmbedSrc(embedUrl) {
+      let src = embedUrl;
+      if (src.includes("player.twitch.tv")) {
+        src += "&parent=" + location.hostname + "&muted=true";
+      } else if (src.includes("youtube.com/embed")) {
+        src += "&mute=1";
+      }
+      return src;
+    }
+
     function gridDimsFor(count) {
       if (count <= 1) return [1, 1];
       if (count === 2) return [2, 1];
@@ -170,12 +384,33 @@
       renderPreviewGrid();
     }
 
+    function updateAddedSource(name, embedUrl, platform, iconEl) {
+      const existing = addedSources.get(name);
+      if (!existing) return;
+      existing.embedUrl = embedUrl || "";
+      existing.platform = platform || "";
+      existing.iconEl = iconEl || null;
+      closeAllSwitchMenus();
+      renderAddedSources();
+      renderPreviewGrid();
+    }
+
     function renderAddedSources() {
-      addedSourcesList.querySelectorAll(".added-source-item").forEach((el) => el.remove());
+      addedSourcesList.querySelectorAll(".added-source-wrap").forEach((el) => el.remove());
       noSourcesMsg.classList.toggle("hidden", addedSources.size > 0);
-      addedSources.forEach((avatarUrl, name) => {
+      addedSources.forEach((source, name) => {
+        const avatarUrl = source.avatarUrl;
+
+        const wrap = document.createElement("div");
+        wrap.className = "added-source-wrap relative";
+
         const item = document.createElement("div");
         item.className = "added-source-item flex items-center gap-2 px-3 py-2";
+
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.className = "flex items-center gap-2 flex-1 min-w-0 text-left";
+
         const avatar = document.createElement("span");
         avatar.className = "w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.6rem] shrink-0 overflow-hidden";
         if (avatarUrl) {
@@ -187,17 +422,73 @@
         } else {
           avatar.textContent = name[0];
         }
-        const label = document.createElement("span");
-        label.className = "flex-1 min-w-0 text-xs text-charcoal dark:text-cloud truncate";
-        label.textContent = name;
+
+        const textCol = document.createElement("span");
+        textCol.className = "flex-1 min-w-0 flex flex-col";
+        const titleLine = document.createElement("span");
+        titleLine.className = "marquee-wrap text-xs text-charcoal dark:text-cloud";
+        const titleTrack = document.createElement("span");
+        titleTrack.className = "marquee-track";
+        const titleCopy = document.createElement("span");
+        titleCopy.className = "marquee-copy";
+        titleCopy.textContent = source.liveTitle || name;
+        titleTrack.appendChild(titleCopy);
+        titleLine.appendChild(titleTrack);
+        const nameLine = document.createElement("span");
+        nameLine.className = "flex items-center gap-1 min-w-0";
+        if (source.iconEl) {
+          const icon = source.iconEl.cloneNode(true);
+          icon.setAttribute("class", "w-2.5 h-2.5 shrink-0 fill-ink dark:fill-stone");
+          nameLine.appendChild(icon);
+        }
+        const nameText = document.createElement("span");
+        nameText.className = "text-[0.65rem] text-ink dark:text-stone truncate";
+        nameText.textContent = name;
+        nameLine.appendChild(nameText);
+        textCol.append(titleLine, nameLine);
+        selectBtn.append(avatar, textCol);
+
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
         removeBtn.setAttribute("aria-label", "移除來源");
         removeBtn.className = "shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud";
         removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => removeSource(name));
-        item.append(avatar, label, removeBtn);
-        addedSourcesList.appendChild(item);
+
+        item.append(selectBtn, removeBtn);
+        wrap.appendChild(item);
+
+        if (source.sources && source.sources.length > 1) {
+          const menu = document.createElement("div");
+          menu.className = "platform-switch-menu hidden absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-1 z-10 shadow-lg";
+          source.sources.forEach((s) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "p-1 hover:bg-cream dark:hover:bg-neutral-700";
+            btn.setAttribute("aria-label", "切換到 " + s.platform);
+            btn.title = s.platform;
+            if (s.iconEl) {
+              const icon = s.iconEl.cloneNode(true);
+              icon.setAttribute("class", "w-4 h-4 fill-charcoal dark:fill-cloud");
+              btn.appendChild(icon);
+            }
+            btn.addEventListener("click", (event) => {
+              event.stopPropagation();
+              updateAddedSource(name, s.embedUrl, s.platform, s.iconEl);
+            });
+            menu.appendChild(btn);
+          });
+          wrap.appendChild(menu);
+
+          selectBtn.addEventListener("click", () => {
+            const isHidden = menu.classList.contains("hidden");
+            closeAllSwitchMenus();
+            menu.classList.toggle("hidden", !isHidden);
+          });
+        }
+
+        addedSourcesList.appendChild(wrap);
+        initMarquee(titleLine);
       });
     }
 
@@ -219,18 +510,32 @@
       previewGrid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
 
       names.forEach((name) => {
+        const source = addedSources.get(name);
         const cell = document.createElement("div");
-        cell.className = "relative bg-mist dark:bg-neutral-800 flex items-center justify-center";
-        const label = document.createElement("span");
-        label.className = "text-xs text-charcoal dark:text-cloud truncate px-2";
-        label.textContent = name;
+        cell.className = "relative bg-mist dark:bg-neutral-800 flex items-center justify-center overflow-hidden";
+
+        if (source.embedUrl) {
+          const iframe = document.createElement("iframe");
+          iframe.className = "w-full h-full border-0";
+          iframe.referrerPolicy = "strict-origin-when-cross-origin";
+          iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+          iframe.allowFullscreen = true;
+          iframe.src = buildMultiEmbedSrc(source.embedUrl);
+          cell.appendChild(iframe);
+        } else {
+          const label = document.createElement("span");
+          label.className = "text-xs text-charcoal dark:text-cloud truncate px-2";
+          label.textContent = name;
+          cell.appendChild(label);
+        }
+
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
         removeBtn.setAttribute("aria-label", "移除來源");
-        removeBtn.className = "absolute top-1 right-1 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud";
+        removeBtn.className = "absolute top-1 right-1 z-10 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud bg-white/70 dark:bg-neutral-900/70";
         removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => removeSource(name));
-        cell.append(label, removeBtn);
+        cell.appendChild(removeBtn);
         previewGrid.appendChild(cell);
       });
     }
@@ -244,18 +549,17 @@
       streamersMultiView.classList.toggle("hidden", !isMulti);
       sourcePickerPopup.classList.add("hidden");
       if (isMulti) {
+        previewFrame.classList.add("hidden");
+        previewFrame.src = "";
+        previewFrame.dataset.currentSrc = "";
         previewEl.style.backgroundImage = "";
         previewEl.classList.remove("bg-cover", "bg-center");
         renderPreviewGrid();
       } else {
         previewGrid.classList.add("hidden");
-        previewName.classList.remove("hidden");
-        previewName.textContent = selectedName;
         const selectedItem = Array.from(items).find((el) => el.dataset.name === selectedName);
-        const thumbnailUrl = selectedItem ? selectedItem.dataset.thumbnailUrl : "";
-        previewEl.style.backgroundImage = thumbnailUrl ? `url('${thumbnailUrl}')` : "";
-        previewEl.classList.toggle("bg-cover", !!thumbnailUrl);
-        previewEl.classList.toggle("bg-center", !!thumbnailUrl);
+        renderSinglePreview(selectedItem);
+        initAllMarquees(streamersSingleView);
       }
     }
 
@@ -269,15 +573,66 @@
 
     addSourceBtn.addEventListener("click", () => {
       sourcePickerPopup.classList.toggle("hidden");
+      if (!sourcePickerPopup.classList.contains("hidden")) {
+        initAllMarquees(sourcePickerPopup);
+      }
     });
+
+    function collectSources(wrapperEl) {
+      const menu = wrapperEl.querySelector(".platform-switch-menu");
+      if (!menu) return [];
+      return Array.from(menu.querySelectorAll("button")).map((btn) => ({
+        platform: btn.dataset.platform || "",
+        embedUrl: btn.dataset.embedUrl || "",
+        liveTitle: btn.dataset.liveTitle || "",
+        iconEl: btn.querySelector("svg"),
+      }));
+    }
+
+    function addSource(name, avatarUrl, embedUrl, platform, iconEl, liveTitle, sources) {
+      if (addedSources.size >= MAX_SOURCES) return;
+      closeAllSwitchMenus();
+      addedSources.set(name, {
+        avatarUrl: avatarUrl || "",
+        embedUrl: embedUrl || "",
+        platform: platform || "",
+        iconEl: iconEl || null,
+        liveTitle: liveTitle || "",
+        sources: sources || [],
+      });
+      renderAddedSources();
+      renderPreviewGrid();
+      sourcePickerPopup.classList.add("hidden");
+    }
 
     document.querySelectorAll(".source-picker-item").forEach((el) => {
       el.addEventListener("click", () => {
-        if (addedSources.size >= MAX_SOURCES) return;
-        addedSources.set(el.dataset.name, el.dataset.avatarUrl || "");
-        renderAddedSources();
-        renderPreviewGrid();
-        sourcePickerPopup.classList.add("hidden");
+        const wrapper = el.parentElement;
+        const switchMenu = wrapper.querySelector(".platform-switch-menu");
+        if (switchMenu) {
+          const isHidden = switchMenu.classList.contains("hidden");
+          closeAllSwitchMenus();
+          switchMenu.classList.toggle("hidden", !isHidden);
+          return;
+        }
+        addSource(el.dataset.name, el.dataset.avatarUrl, el.dataset.embedUrl, el.dataset.platform, el.querySelector("svg"), el.dataset.liveTitle, []);
+      });
+    });
+
+    document.querySelectorAll(".source-switch-item").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const wrapper = btn.closest(".relative");
+        const pickerItem = wrapper.querySelector(".source-picker-item");
+        addSource(
+          pickerItem.dataset.name,
+          pickerItem.dataset.avatarUrl,
+          btn.dataset.embedUrl,
+          btn.dataset.platform,
+          btn.querySelector("svg"),
+          btn.dataset.liveTitle,
+          collectSources(wrapper)
+        );
       });
     });
   })();

@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="max-w-md mx-auto">
-  <h1 class="text-sm text-charcoal dark:text-cloud mb-4">設定</h1>
+<div class="max-w-5xl w-full h-full mx-auto flex flex-col overflow-visible lg:overflow-hidden">
+  <h1 class="shrink-0 text-sm text-charcoal dark:text-cloud mb-4">設定</h1>
 
-  <div class="border-2 border-cloud dark:border-neutral-700">
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-6 lg:gap-8 items-start lg:items-stretch lg:flex-1 lg:min-h-0">
+  <section class="lg:min-h-0 lg:overflow-y-auto scrollbar-hidden lg:pr-2">
+    <h2 class="text-sm text-charcoal dark:text-cloud mb-3">一般設定</h2>
+    <div class="border-2 border-cloud dark:border-neutral-700">
     <div class="flex items-center justify-between px-4 py-3">
       <span class="text-sm text-charcoal dark:text-cloud">字體</span>
       <div class="flex gap-4 text-xs">
@@ -12,6 +15,27 @@
         <button type="button" id="font-option-default" data-mode="default" class="settings-font-option text-ink dark:text-stone">預設</button>
       </div>
     </div>
+    <div class="flex items-center justify-between px-4 py-3 border-t-2 border-cloud dark:border-neutral-700">
+      <span class="text-sm text-charcoal dark:text-cloud">側欄跑馬燈</span>
+      <div class="flex gap-4 text-xs">
+        <button type="button" id="marquee-option-on" data-mode="on" class="settings-marquee-option text-ink dark:text-stone">開啟</button>
+        <button type="button" id="marquee-option-off" data-mode="off" class="settings-marquee-option text-ink dark:text-stone">關閉</button>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="lg:min-h-0 lg:overflow-y-auto scrollbar-hidden lg:pr-2">
+    <h2 class="text-sm text-charcoal dark:text-cloud mb-3">排程更新</h2>
+    <div
+      id="history-sync-status"
+      hx-get="/settings/history-sync-status"
+      hx-trigger="every 5s"
+      hx-swap="innerHTML"
+    >
+      {% include "_history_sync_status.html" %}
+    </div>
+  </section>
   </div>
 </div>
 
@@ -36,6 +60,27 @@
       btn.addEventListener("click", () => {
         localStorage.setItem("fontMode", btn.dataset.mode);
         applyFontMode(btn.dataset.mode);
+      });
+    });
+
+    const marqueeOptions = document.querySelectorAll(".settings-marquee-option");
+
+    function applyMarqueeMode(mode) {
+      marqueeOptions.forEach((btn) => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle("text-charcoal", active);
+        btn.classList.toggle("dark:text-cloud", active);
+        btn.classList.toggle("underline", active);
+        btn.classList.toggle("text-ink", !active);
+        btn.classList.toggle("dark:text-stone", !active);
+      });
+    }
+
+    applyMarqueeMode(localStorage.getItem("marqueeEnabled") === "off" ? "off" : "on");
+    marqueeOptions.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        localStorage.setItem("marqueeEnabled", btn.dataset.mode);
+        applyMarqueeMode(btn.dataset.mode);
       });
     });
   })();

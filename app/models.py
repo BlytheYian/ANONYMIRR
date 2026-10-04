@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -18,13 +18,17 @@ class Platform(enum.Enum):
 
 class ItemType(enum.Enum):
     video = "video"
-    dynamic = "dynamic"
     live = "live"
 
 
 class SourceType(enum.Enum):
     account = "account"
     watch_target = "watch_target"
+
+
+class StatSource(enum.Enum):
+    scheduled = "scheduled"
+    on_visit = "on_visit"
 
 
 class Group(Base):
@@ -78,7 +82,10 @@ class WatchTarget(Base):
     added_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     position: Mapped[int] = mapped_column(default=0)
     content_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    history_sync_cursor: Mapped[str | None] = mapped_column(Text)
     live_thumbnail_url: Mapped[str | None] = mapped_column(String(500))
+    live_room_id: Mapped[int | None] = mapped_column()
+    live_video_id: Mapped[str | None] = mapped_column(String(50))
 
     creator: Mapped["Creator"] = relationship(back_populates="watch_targets")
     content_items: Mapped[list["ContentItem"]] = relationship(
@@ -101,7 +108,6 @@ class ContentItem(Base):
     item_type: Mapped[ItemType] = mapped_column(Enum(ItemType, native_enum=False))
     external_id: Mapped[str] = mapped_column(String(100))
     title: Mapped[str] = mapped_column(String(300))
-    url: Mapped[str] = mapped_column(String(500))
     thumbnail_url: Mapped[str | None] = mapped_column(String(500))
     published_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -112,6 +118,40 @@ class ContentItem(Base):
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="content_item", cascade="all, delete-orphan"
     )
+    collaborators: Mapped[list["ContentItemCollaborator"]] = relationship(
+        back_populates="content_item", cascade="all, delete-orphan"
+    )
+    stats: Mapped[list["ContentItemStat"]] = relationship(
+        back_populates="content_item", cascade="all, delete-orphan"
+    )
+
+
+class ContentItemCollaborator(Base):
+    __tablename__ = "content_item_collaborator"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    content_item_id: Mapped[int] = mapped_column(ForeignKey("content_item.id", ondelete="CASCADE"), index=True)
+    platform: Mapped[Platform] = mapped_column(Enum(Platform, native_enum=False))
+    platform_uid: Mapped[str] = mapped_column(String(100))
+    is_primary: Mapped[bool] = mapped_column(default=False)
+    role: Mapped[str | None] = mapped_column(String(100))
+
+    content_item: Mapped["ContentItem"] = relationship(back_populates="collaborators")
+
+
+class ContentItemStat(Base):
+    __tablename__ = "content_item_stat"
+    __table_args__ = (Index("ix_content_item_stat_item_recorded", "content_item_id", "recorded_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    content_item_id: Mapped[int] = mapped_column(ForeignKey("content_item.id", ondelete="CASCADE"), index=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    view_count: Mapped[int | None] = mapped_column()
+    like_count: Mapped[int | None] = mapped_column()
+    comment_count: Mapped[int | None] = mapped_column()
+    source: Mapped[StatSource] = mapped_column(Enum(StatSource, native_enum=False))
+
+    content_item: Mapped["ContentItem"] = relationship(back_populates="stats")
 
 
 class Comment(Base):
@@ -129,3 +169,25 @@ class Comment(Base):
     reply_to_author_name: Mapped[str | None] = mapped_column(String(100))
 
     content_item: Mapped["ContentItem"] = relationship(back_populates="comments")
+
+
+class FavoriteFolder(Base):
+    __tablename__ = "favorite_folder"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    favorites: Mapped[list["Favorite"]] = relationship(back_populates="folder", cascade="all, delete-orphan")
+
+
+class Favorite(Base):
+    __tablename__ = "favorite"
+    __table_args__ = (UniqueConstraint("folder_id", "content_item_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    folder_id: Mapped[int] = mapped_column(ForeignKey("favorite_folder.id", ondelete="CASCADE"), index=True)
+    content_item_id: Mapped[int] = mapped_column(ForeignKey("content_item.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    folder: Mapped["FavoriteFolder"] = relationship(back_populates="favorites")

@@ -1,4 +1,4 @@
-{% from "_icons.html" import settings_icon, search_icon, close_icon, bookmark_icon, bookmark_icon_outline, sun_icon, moon_icon %}
+{% from "_icons.html" import settings_icon, search_icon, close_icon, bookmark_icon, bookmark_icon_outline, sun_icon, moon_icon, refresh_icon %}
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -37,6 +37,13 @@
       -webkit-appearance: none;
       appearance: none;
     }
+    @keyframes htmx-spin {
+      to { transform: rotate(360deg); }
+    }
+    .htmx-refresh-button.htmx-request svg,
+    .htmx-loading-icon {
+      animation: htmx-spin 0.8s steps(8) infinite;
+    }
   </style>
   <script>
     tailwind.config = {
@@ -71,49 +78,31 @@
       document.documentElement.classList.toggle("dark", isDark);
     })();
   </script>
-  <script>
-    window.Collections = (function () {
-      const KEY = "collectedItems";
-      function getAll() {
-        try {
-          return JSON.parse(localStorage.getItem(KEY) || "[]");
-        } catch (e) {
-          return [];
-        }
-      }
-      function isCollected(type, id) {
-        return getAll().includes(type + ":" + id);
-      }
-      function toggle(type, id) {
-        const key = type + ":" + id;
-        const items = getAll();
-        const idx = items.indexOf(key);
-        if (idx === -1) {
-          items.push(key);
-        } else {
-          items.splice(idx, 1);
-        }
-        localStorage.setItem(KEY, JSON.stringify(items));
-        return idx === -1;
-      }
-      return { isCollected, toggle, getAll };
-    })();
-  </script>
 </head>
 <body class="bg-white text-charcoal dark:bg-neutral-900 dark:text-cloud h-screen font-pixel flex flex-col overflow-x-hidden">
   <header class="shrink-0 flex items-center gap-4 px-6 py-3 border-b-2 border-cloud dark:border-neutral-700">
     <a href="/" class="text-xl font-pixel shrink-0">ANONYMIRR</a>
     <div class="ml-auto flex items-center gap-5">
-      <div class="relative w-96">
+      <form action="/search" method="get" class="relative w-96">
         <span class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">
           {{ search_icon("w-3.5 h-3.5 fill-ink dark:fill-stone") }}
         </span>
         <input
           type="search"
           id="global-search"
-          placeholder="搜尋貼文、影片、直播、用戶..."
+          name="q"
+          value="{{ search_query | default('') }}"
+          placeholder="搜尋影片、創作者、平台或群組..."
+          autocomplete="off"
+          hx-get="/search/suggestions"
+          hx-trigger="input changed delay:300ms, search"
+          hx-target="#global-search-results"
+          hx-indicator="#global-search-loading"
           class="w-full border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud text-sm pl-8 pr-7 py-1.5 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
         >
+        <span id="global-search-loading" class="htmx-indicator absolute right-8 top-1/2 -translate-y-1/2 pointer-events-none">
+          {{ refresh_icon("htmx-loading-icon w-3 h-3 fill-ink dark:fill-stone") }}
+        </span>
         <button
           type="button"
           id="global-search-clear"
@@ -122,7 +111,8 @@
         >
           {{ close_icon("w-3 h-3 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
         </button>
-      </div>
+        <div id="global-search-results" class="absolute z-50 left-0 right-0 top-full mt-1 empty:hidden"></div>
+      </form>
       <a href="/favorites" id="favorites-btn" aria-label="收藏" class="group relative p-1 w-7 h-7 flex items-center justify-center">
         <span class="block group-hover:hidden">{{ bookmark_icon_outline("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
         <span class="hidden group-hover:block">{{ bookmark_icon("w-5 h-5 fill-charcoal dark:fill-cloud") }}</span>
@@ -140,15 +130,27 @@
         <a href="/feed" class="text-ink hover:text-charcoal dark:hover:text-cloud">動態牆</a>
         <a href="/live" class="text-ink hover:text-charcoal dark:hover:text-cloud">直播區</a>
       </nav>
-      <div class="mt-auto flex justify-end p-4">
+      <div class="mt-auto flex justify-end items-center p-4">
         <a href="/settings" id="settings-btn" aria-label="設定" class="p-1">
           {{ settings_icon() }}
         </a>
       </div>
     </aside>
-    <main class="scrollbar-hidden flex-1 min-w-0 overflow-y-auto px-6 py-8">
-      {% block content %}{% endblock %}
-    </main>
+    <div class="relative flex-1 min-w-0 min-h-0 overflow-hidden">
+      {% if page_background_url %}
+      <div
+        class="absolute inset-0 bg-cover bg-center pointer-events-none"
+        style="background-image: url('{{ page_background_url }}');"
+      >
+        <div class="absolute inset-0 bg-white/60 dark:bg-black/60 backdrop-blur-sm"></div>
+      </div>
+      {% endif %}
+      <main class="relative h-full scrollbar-hidden overflow-y-auto px-6 py-8">
+        <div class="relative h-full min-h-full">
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
   </div>
   <script>
     const toggle = document.getElementById("theme-toggle");
@@ -162,6 +164,8 @@
 
     const searchInput = document.getElementById("global-search");
     const searchClear = document.getElementById("global-search-clear");
+    const searchResults = document.getElementById("global-search-results");
+    searchClear.classList.toggle("hidden", !searchInput.value);
     searchInput.addEventListener("input", () => {
       searchClear.classList.toggle("hidden", !searchInput.value);
     });
@@ -170,6 +174,12 @@
       searchClear.classList.add("hidden");
       searchInput.focus();
       searchInput.dispatchEvent(new Event("input"));
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") searchResults.innerHTML = "";
+    });
+    document.addEventListener("click", (event) => {
+      if (!searchInput.form.contains(event.target)) searchResults.innerHTML = "";
     });
   </script>
 </body>

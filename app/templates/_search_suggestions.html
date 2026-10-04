@@ -1,0 +1,23 @@
+{% if query %}
+  <div class="border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-lg">
+    {% if results %}
+      {% for item in results %}
+      <a href="/video/{{ item.id }}" class="flex items-center gap-3 px-3 py-2 border-b border-cloud dark:border-neutral-700 last:border-b-0 hover:bg-cream dark:hover:bg-neutral-700">
+        <div
+          class="w-20 shrink-0 aspect-video bg-mist dark:bg-neutral-900 bg-cover bg-center"
+          {% if item.thumbnail_url %}style="background-image: url('{{ item.thumbnail_url }}');"{% endif %}
+        ></div>
+        <div class="min-w-0">
+          <div class="text-xs text-charcoal dark:text-cloud line-clamp-2">{{ item.title }}</div>
+          <div class="mt-1 text-[10px] text-ink dark:text-stone truncate">{{ item.author }} · {{ item.platform }}</div>
+        </div>
+      </a>
+      {% endfor %}
+      <a href="/search?q={{ query | urlencode }}" class="block px-3 py-2 text-center text-xs text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">
+        查看全部結果
+      </a>
+    {% else %}
+      <div class="px-3 py-4 text-xs text-ink dark:text-stone">找不到相關影片</div>
+    {% endif %}
+  </div>
+{% endif %}

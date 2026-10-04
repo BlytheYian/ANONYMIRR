@@ -7,6 +7,7 @@ import requests
 import websocket
 import yt_dlp
 from dotenv import load_dotenv
+from app.adapters.common import HistoryPage
 '''
     python -m app.adapters.twitch <name>
 '''
@@ -114,21 +115,29 @@ def search_channels(query: str, limit: int = 10) -> list[ChannelResult]:
 
 
 def fetch_recent_videos(login: str, limit: int = 15) -> list[VideoEntry]:
+    return fetch_video_history_page(login, None, limit).entries
+
+
+def fetch_video_history_page(login: str, cursor: str | None = None, page_size: int = 30) -> HistoryPage:
     user_id = _get_user_id(login)
     if not user_id:
-        return []
+        return HistoryPage(entries=[], next_cursor=None, is_complete=True)
 
+    params = {"user_id": user_id, "first": min(page_size, 100), "type": "archive"}
+    if cursor:
+        params["after"] = cursor
     resp = requests.get(
         "https://api.twitch.tv/helix/videos",
-        params={"user_id": user_id, "first": limit, "type": "archive"},
+        params=params,
         headers=_helix_headers(),
         timeout=REQUEST_TIMEOUT,
     )
     resp.raise_for_status()
-    data = resp.json().get("data", [])
+    payload = resp.json()
+    data = payload.get("data", [])
 
     entries = []
-    for item in data[:limit]:
+    for item in data:
         thumbnail_url = item["thumbnail_url"].replace("%{width}", "440").replace("%{height}", "248")
         entries.append(
             VideoEntry(
@@ -140,7 +149,8 @@ def fetch_recent_videos(login: str, limit: int = 15) -> list[VideoEntry]:
                 view_count=item.get("view_count", 0),
             )
         )
-    return entries
+    next_cursor = payload.get("pagination", {}).get("cursor")
+    return HistoryPage(entries=entries, next_cursor=next_cursor, is_complete=not next_cursor)
 
 
 def lookup_channel(login: str) -> ChannelResult | None:

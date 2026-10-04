@@ -1,4 +1,4 @@
-{% from "_icons.html" import platform_icon, pencil_icon %}
+{% from "_icons.html" import platform_icon, pencil_icon, refresh_icon %}
 <aside id="streamer-sidebar" class="w-full lg:w-64 shrink-0">
   <div
     class="relative border-2 border-cloud dark:border-neutral-700 p-4 flex flex-col items-center text-center gap-2 overflow-hidden"
@@ -16,6 +16,15 @@
       <h1 class="text-base {% if person.banner_url %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{{ person.name }}</h1>
       <button
         type="button"
+        aria-label="更新資料"
+        hx-post="/streamer/{{ person.id }}/refresh"
+        hx-target="#streamer-sidebar"
+        hx-swap="outerHTML"
+      >
+        {{ refresh_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
+      </button>
+      <button
+        type="button"
         aria-label="編輯"
         hx-get="/streamer/{{ person.id }}/edit-panel"
         hx-target="#streamer-sidebar"
@@ -24,8 +33,8 @@
         {{ pencil_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}
       </button>
     </div>
-    {% if person.updated_at %}
-    <p class="relative text-xs {% if person.banner_url %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{{ person.updated_at }}{% if group %}‧{{ group.name }}{% endif %}</p>
+    {% if person.updated_at or group %}
+    <p class="relative text-xs {% if person.banner_url %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">{% if person.updated_at %}{{ person.updated_at }}{% endif %}{% if person.updated_at and group %}‧{% endif %}{% if group %}{{ group.name }}{% endif %}</p>
     {% endif %}
     {% if person.bio %}
     <p class="relative text-xs {% if person.banner_url %}text-cloud{% else %}text-ink dark:text-stone{% endif %}">{{ person.bio }}</p>
@@ -36,7 +45,7 @@
     class="relative border-2 border-t-0 border-cloud dark:border-neutral-700 p-4 flex flex-col gap-2 overflow-hidden"
     {% if group and group.pic %}style="background-image: url('{{ group.pic }}'); background-size: cover; background-position: center;"{% endif %}
   >
-    {% if group and group.pic %}<div class="absolute inset-0 bg-black/40"></div>{% endif %}
+    {% if group and group.pic %}<div class="absolute inset-0 bg-black/60"></div>{% endif %}
     <h2 class="relative text-sm mb-1 {% if group and group.pic %}text-white{% else %}text-charcoal dark:text-cloud{% endif %}">頻道</h2>
     {% if person.links %}
     {% for link in person.links %}

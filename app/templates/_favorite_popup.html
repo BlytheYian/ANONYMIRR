@@ -1,0 +1,37 @@
+<div id="favorite-popup" class="absolute right-0 top-full mt-1 z-50 w-48 bg-white dark:bg-neutral-900 border-2 border-cloud dark:border-neutral-700 text-xs shadow-lg">
+  <div class="max-h-40 overflow-y-auto scrollbar-hidden">
+    {% for folder in folders %}
+    <label class="flex items-center gap-2 px-3 py-2 hover:bg-cream dark:hover:bg-neutral-800 cursor-pointer">
+      <input
+        type="checkbox"
+        {% if folder.id in checked_folder_ids %}checked{% endif %}
+        hx-post="/favorites/toggle"
+        hx-vals='{"content_item_id": {{ content_item_id }}, "folder_id": {{ folder.id }}}'
+        hx-target="#favorite-popup"
+        hx-swap="outerHTML"
+      >
+      <span class="flex-1 min-w-0 truncate text-charcoal dark:text-cloud">{{ folder.name }}</span>
+    </label>
+    {% else %}
+    <p class="px-3 py-2 text-ink dark:text-stone">尚未建立資料夾</p>
+    {% endfor %}
+  </div>
+  <div class="border-t-2 border-cloud dark:border-neutral-700 p-2">
+    <form
+      hx-post="/favorites/folders"
+      hx-vals='{"content_item_id": {{ content_item_id }}}'
+      hx-target="#favorite-popup"
+      hx-swap="outerHTML"
+      class="flex items-center gap-1"
+    >
+      <input
+        type="text"
+        name="name"
+        placeholder="+ 新增資料夾"
+        required
+        autocomplete="off"
+        class="w-full text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
+      >
+    </form>
+  </div>
+</div>

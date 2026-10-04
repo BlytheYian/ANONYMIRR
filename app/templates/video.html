@@ -8,7 +8,18 @@
 <div class="max-w-5xl mx-auto flex flex-col lg:flex-row lg:items-start gap-8 lg:h-full">
   <div class="flex-1 min-w-0">
     <div class="aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 flex items-center justify-center mb-4">
+      {% if item.embed_url %}
+      <iframe
+        id="video-player-frame"
+        class="w-full h-full border-0"
+        data-embed-url="{{ item.embed_url }}"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+      {% else %}
       {{ platform_icon(item.platform, "w-8 h-8 fill-charcoal dark:fill-cloud") }}
+      {% endif %}
     </div>
     <div class="flex items-start justify-between gap-3 mb-3">
       <h1 class="text-charcoal dark:text-cloud text-base">{{ item.title }}</h1>
@@ -17,16 +28,47 @@
           <span class="block group-hover:hidden">{{ download_icon_outline("w-4 h-4 fill-ink dark:fill-stone") }}</span>
           <span class="hidden group-hover:block">{{ download_icon("w-4 h-4 fill-ink dark:fill-stone") }}</span>
         </button>
-        <button type="button" id="collect-btn" class="relative p-1 w-6 h-6 flex items-center justify-center" aria-label="收藏" title="收藏" data-item-type="video" data-item-id="{{ item.id }}">
-          <span id="collect-icon-outline" class="block">{{ bookmark_icon_outline("w-4 h-4 fill-ink dark:fill-stone") }}</span>
-          <span id="collect-icon-filled" class="hidden">{{ bookmark_icon("w-4 h-4 fill-ink dark:fill-stone") }}</span>
-        </button>
+        <div class="relative">
+          <button type="button" id="collect-btn" class="relative p-1 w-6 h-6 flex items-center justify-center" aria-label="收藏" title="收藏" data-item-id="{{ item.id }}">
+            <span id="collect-icon-outline" class="{{ 'hidden' if item.is_favorited else 'block' }}">{{ bookmark_icon_outline("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+            <span id="collect-icon-filled" class="{{ 'block' if item.is_favorited else 'hidden' }}">{{ bookmark_icon("w-4 h-4 fill-ink dark:fill-stone") }}</span>
+          </button>
+          <div id="favorite-popup-container"></div>
+        </div>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <a href="/streamer/{{ item.creator_id }}" class="flex items-center gap-1">
-        <span class="w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ item.author[0] }}</span>
-        <span class="text-sm text-ink dark:text-stone hover:underline">{{ item.author }}</span>
+      <div class="flex items-center {% if item.collaborators %}-space-x-1.5{% endif %}">
+        {% set avatar_classes = "w-6 h-6 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud overflow-hidden" %}
+        <a href="/streamer/{{ item.creator_id }}" class="{{ avatar_classes }}" title="{{ item.author }}">
+          {% if item.author_avatar_url %}
+          <img src="{{ item.author_avatar_url }}" alt="" class="w-full h-full object-cover">
+          {% else %}
+          {{ item.author[0] }}
+          {% endif %}
+        </a>
+        {% for collab in item.collaborators %}
+        {% if collab.id %}
+        <a href="/streamer/{{ collab.id }}" class="{{ avatar_classes }}" title="{{ collab.name }}">
+          {% if collab.avatar_url %}
+          <img src="{{ collab.avatar_url }}" alt="" class="w-full h-full object-cover">
+          {% else %}
+          {{ collab.name[0] }}
+          {% endif %}
+        </a>
+        {% else %}
+        <span class="{{ avatar_classes }}" title="{{ collab.name }}">
+          {% if collab.avatar_url %}
+          <img src="{{ collab.avatar_url }}" alt="" class="w-full h-full object-cover">
+          {% else %}
+          {{ collab.name[0] }}
+          {% endif %}
+        </span>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <a href="/streamer/{{ item.creator_id }}" class="text-sm text-ink dark:text-stone hover:underline">
+        {{ item.author }}{% if item.collaborators %} 等 {{ item.collaborators | length + 1 }} 人{% endif %}
       </a>
       <span class="text-xs text-ink dark:text-stone">· {{ item.published_at }}</span>
     </div>
@@ -70,6 +112,35 @@
       <div class="border-2 border-cloud dark:border-neutral-700 p-4 lg:h-full lg:min-h-0">
         <div id="panel-details" class="video-panel flex flex-col gap-4 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
           <div>
+            <p class="text-[0.65rem] text-ink dark:text-stone mb-2">參與創作者</p>
+            <div class="flex flex-col gap-2">
+              {% for person in item.participants %}
+              {% if person.id %}
+              <a href="/streamer/{{ person.id }}" class="flex items-center gap-2 px-1 py-2 hover:bg-mist dark:hover:bg-neutral-800">
+              {% else %}
+              <button
+                type="button"
+                class="untracked-creator-btn w-full flex items-center gap-2 px-1 py-2 text-left hover:bg-mist dark:hover:bg-neutral-800"
+                data-creator-name="{{ person.name }}"
+                data-create-url="/creators/new-form?platform={{ person.platform | urlencode }}&external_id={{ person.platform_uid | urlencode }}&name={{ person.name | urlencode }}&avatar_url={{ (person.raw_avatar_url or '') | urlencode }}"
+              >
+              {% endif %}
+                <span class="w-9 h-9 shrink-0 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-sm text-charcoal dark:text-cloud overflow-hidden">
+                  {% if person.avatar_url %}
+                  <img src="{{ person.avatar_url }}" alt="" class="w-full h-full object-cover">
+                  {% else %}
+                  {{ person.name[0] }}
+                  {% endif %}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm text-charcoal dark:text-cloud truncate">{{ person.name }}</span>
+                  <span class="block text-[0.65rem] text-ink dark:text-stone">{{ person.role }} · {{ person.platform }}</span>
+                </span>
+              {% if person.id %}</a>{% else %}</button>{% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          <div>
             <p class="text-[0.65rem] text-ink dark:text-stone">上傳時間</p>
             <p class="text-sm text-charcoal dark:text-cloud">{{ item.published_at_exact or '—' }}</p>
           </div>
@@ -90,31 +161,17 @@
         </div>
 
         <div id="panel-comments" class="video-panel hidden flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
-          {% if comments %}
-          {% for comment in comments %}
-          <div class="flex items-start gap-2">
-            <span class="w-7 h-7 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ comment.author[0] }}</span>
-            <div class="flex-1 min-w-0 p-2">
-              <div class="flex items-center gap-2">
-                <p class="text-xs text-charcoal dark:text-cloud truncate">{{ comment.author }}</p>
-                <p class="text-[0.65rem] text-ink dark:text-stone">{{ comment.published_at }}</p>
-              </div>
-              <p class="text-xs text-charcoal dark:text-cloud mt-1">{{ comment.content }}</p>
-            </div>
-          </div>
-          {% endfor %}
-          {% else %}
-          <p class="text-xs text-ink dark:text-stone">目前沒有留言</p>
-          {% endif %}
+          {% include "_video_comments_panel.html" %}
         </div>
 
         <div id="panel-stats" class="video-panel hidden flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-hidden">
-          {% if stats %}
-          {% set metrics = [
+          {% set all_metrics = [
             {"key": "views", "label": "觀看次數", "suffix": "次觀看"},
             {"key": "likes", "label": "按讚數", "suffix": "個讚"},
             {"key": "comments", "label": "留言數", "suffix": "則留言"},
           ] %}
+          {% set metrics = all_metrics | selectattr("key", "in", available_metrics) | list %}
+          {% if stats and metrics %}
           {% set n = stats | length %}
           {% set step = (300 / (n - 1)) if n > 1 else 0 %}
 
@@ -192,7 +249,74 @@
   </aside>
 </div>
 
+<div id="modal-root"></div>
+
+<div id="untracked-creator-confirm" class="hidden fixed inset-0 z-50 items-center justify-center bg-charcoal/50 dark:bg-black/60">
+  <div class="w-full max-w-sm mx-4 bg-white dark:bg-neutral-900 border-2 border-cloud dark:border-neutral-700 p-5">
+    <h2 class="text-base text-charcoal dark:text-cloud mb-2">新增創作者</h2>
+    <p id="untracked-creator-confirm-message" class="text-sm text-ink dark:text-stone mb-5"></p>
+    <div class="flex justify-end gap-2">
+      <button type="button" id="untracked-creator-cancel" class="px-4 py-1.5 text-sm text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">取消</button>
+      <button type="button" id="untracked-creator-continue" class="border-2 border-charcoal dark:border-cloud px-4 py-1.5 text-sm text-charcoal dark:text-cloud hover:bg-cream dark:hover:bg-neutral-700">繼續新增</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  (function () {
+    const confirmModal = document.getElementById("untracked-creator-confirm");
+    const message = document.getElementById("untracked-creator-confirm-message");
+    const cancelBtn = document.getElementById("untracked-creator-cancel");
+    const continueBtn = document.getElementById("untracked-creator-continue");
+    let createUrl = "";
+
+    function closeConfirm() {
+      confirmModal.classList.add("hidden");
+      confirmModal.classList.remove("flex");
+      createUrl = "";
+    }
+
+    document.querySelectorAll(".untracked-creator-btn").forEach((button) => {
+      button.addEventListener("click", () => {
+        createUrl = button.dataset.createUrl;
+        message.textContent = `${button.dataset.creatorName} 尚未加入追蹤，是否新增這位創作者？`;
+        confirmModal.classList.remove("hidden");
+        confirmModal.classList.add("flex");
+      });
+    });
+
+    cancelBtn.addEventListener("click", closeConfirm);
+    confirmModal.addEventListener("click", (event) => {
+      if (event.target === confirmModal) closeConfirm();
+    });
+    continueBtn.addEventListener("click", () => {
+      const url = createUrl;
+      closeConfirm();
+      if (url) htmx.ajax("GET", url, { target: "#modal-root", swap: "innerHTML" });
+    });
+  })();
+
+  (function () {
+    const playerFrame = document.getElementById("video-player-frame");
+    if (playerFrame) {
+      let src = playerFrame.dataset.embedUrl;
+      if (src.includes("player.twitch.tv")) {
+        src += "&parent=" + location.hostname;
+      }
+      playerFrame.src = src;
+    }
+  })();
+
+  (function () {
+    let dotCount = 0;
+    setInterval(() => {
+      dotCount = (dotCount % 3) + 1;
+      document.querySelectorAll(".comments-loading-dots").forEach((el) => {
+        el.textContent = ".".repeat(dotCount);
+      });
+    }, 500);
+  })();
+
   (function () {
     const tabs = document.querySelectorAll(".video-panel-tab");
     const panels = document.querySelectorAll(".video-panel");
@@ -261,25 +385,39 @@
   (function () {
     const btn = document.getElementById("collect-btn");
     if (!btn) return;
+    const container = document.getElementById("favorite-popup-container");
     const outlineIcon = document.getElementById("collect-icon-outline");
     const filledIcon = document.getElementById("collect-icon-filled");
-    const itemType = btn.dataset.itemType;
     const itemId = btn.dataset.itemId;
 
-    function render(showFilled) {
-      outlineIcon.classList.toggle("hidden", showFilled);
-      filledIcon.classList.toggle("hidden", !showFilled);
+    function updateIconFromPopup() {
+      const anyChecked = container.querySelector("input[type='checkbox']:checked") !== null;
+      outlineIcon.classList.toggle("hidden", anyChecked);
+      filledIcon.classList.toggle("hidden", !anyChecked);
     }
 
-    let collected = window.Collections.isCollected(itemType, itemId);
-    render(collected);
+    function closePopup() {
+      container.innerHTML = "";
+    }
 
-    btn.addEventListener("mouseenter", () => render(true));
-    btn.addEventListener("mouseleave", () => render(collected));
-    btn.addEventListener("click", () => {
-      collected = window.Collections.toggle(itemType, itemId);
-      render(collected);
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (container.children.length > 0) {
+        closePopup();
+        return;
+      }
+      fetch(`/favorites/popup/${itemId}`)
+        .then((resp) => resp.text())
+        .then((html) => {
+          container.innerHTML = html;
+          htmx.process(container);
+          updateIconFromPopup();
+        });
     });
+
+    container.addEventListener("htmx:afterSwap", updateIconFromPopup);
+    container.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("click", () => closePopup());
   })();
 </script>
 {% endif %}

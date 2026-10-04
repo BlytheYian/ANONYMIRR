@@ -1,0 +1,28 @@
+<div
+  id="comments-panel-inner"
+  {% if pending %}
+  hx-get="/video/{{ item_id }}/comments-panel?since={{ since|urlencode }}"
+  hx-trigger="load delay:3s"
+  hx-swap="outerHTML"
+  {% endif %}
+>
+  {% if comments %}
+  {% for comment in comments %}
+  <div class="flex items-start gap-2">
+    <span class="w-7 h-7 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-xs text-charcoal dark:text-cloud shrink-0">{{ comment.author[0] }}</span>
+    <div class="flex-1 min-w-0 p-2">
+      <div class="flex items-center gap-2">
+        <p class="text-xs text-charcoal dark:text-cloud truncate">{{ comment.author }}</p>
+        <p class="text-[0.65rem] text-ink dark:text-stone">{{ comment.published_at }}</p>
+      </div>
+      <p class="text-xs text-charcoal dark:text-cloud mt-1">{{ comment.content }}</p>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="text-xs text-ink dark:text-stone">目前沒有留言</p>
+  {% endif %}
+  {% if pending %}
+  <p class="text-xs text-ink dark:text-stone py-2">Loading<span class="comments-loading-dots">.</span></p>
+  {% endif %}
+</div>

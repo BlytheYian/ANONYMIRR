@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_icons.html" import chevron_icon %}
+
+{% block content %}
+<div class="pb-8">
+  <h1 class="text-sm text-charcoal dark:text-cloud mb-4">資料庫檢視</h1>
+
+  {% if table_name %}
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="text-sm text-charcoal dark:text-cloud">{{ table_name }}</h2>
+    <span class="text-xs text-ink dark:text-stone">共 {{ total }} 筆</span>
+  </div>
+
+  <div class="border-2 border-cloud dark:border-neutral-700 overflow-x-auto scrollbar-hidden">
+    <table class="w-full text-xs">
+      <thead>
+        <tr class="border-b-2 border-cloud dark:border-neutral-700">
+          {% for column in columns %}
+          <th class="text-left px-3 py-2 text-charcoal dark:text-cloud whitespace-nowrap">{{ column }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="{{ 'border-t border-cloud dark:border-neutral-700' if not loop.first }}">
+          {% for column in columns %}
+          <td class="px-3 py-2 text-ink dark:text-stone whitespace-nowrap max-w-xs truncate" title="{{ row[column] }}">{{ row[column] if row[column] is not none else '—' }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        {% if not rows %}
+        <tr>
+          <td class="px-3 py-4 text-ink dark:text-stone" colspan="{{ columns | length }}">沒有資料</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div class="flex items-center justify-center gap-4 mt-4 text-xs text-ink dark:text-stone">
+    {% if page > 1 %}
+    <a href="/admin/{{ table_name }}?page={{ page - 1 }}" class="hover:text-charcoal dark:hover:text-cloud">上一頁</a>
+    {% endif %}
+    <span>
+      {{ page }} /
+      {% if page < total_pages %}
+      <a href="/admin/{{ table_name }}?page={{ total_pages }}" class="hover:text-charcoal dark:hover:text-cloud hover:underline">{{ total_pages }}</a>
+      {% else %}
+      {{ total_pages }}
+      {% endif %}
+    </span>
+    {% if page < total_pages %}
+    <a href="/admin/{{ table_name }}?page={{ page + 1 }}" class="hover:text-charcoal dark:hover:text-cloud">下一頁</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="text-xs text-ink dark:text-stone">從右側選擇一張資料表</p>
+  {% endif %}
+</div>
+
+<button
+  type="button"
+  id="table-drawer-toggle"
+  aria-label="資料表清單"
+  class="fixed right-0 top-1/2 -translate-y-1/2 z-50 w-6 h-16 flex items-center justify-center bg-white dark:bg-neutral-900 border-2 border-r-0 border-cloud dark:border-neutral-700"
+>
+  <span id="table-drawer-icon-closed">{{ chevron_icon("left", "w-4 h-4 fill-charcoal dark:fill-cloud") }}</span>
+  <span id="table-drawer-icon-open" class="hidden">{{ chevron_icon("right", "w-4 h-4 fill-charcoal dark:fill-cloud") }}</span>
+</button>
+
+<aside
+  id="table-drawer"
+  class="fixed top-0 right-0 bottom-0 z-40 w-52 bg-white dark:bg-neutral-900 border-l-2 border-cloud dark:border-neutral-700 overflow-y-auto scrollbar-hidden transform translate-x-full transition-transform duration-300"
+>
+  <h2 class="px-4 py-3 text-sm text-charcoal dark:text-cloud border-b-2 border-cloud dark:border-neutral-700">資料表</h2>
+  {% for table in tables %}
+  <a
+    href="/admin/{{ table }}"
+    class="flex items-center justify-between px-4 py-2 text-xs border-t border-cloud dark:border-neutral-700 {{ 'bg-cream dark:bg-neutral-800 text-charcoal dark:text-cloud' if table == table_name else 'text-ink dark:text-stone hover:bg-cream dark:hover:bg-neutral-800' }}"
+  >
+    <span class="truncate">{{ table }}</span>
+    <span class="shrink-0 ml-2">{{ counts[table] }}</span>
+  </a>
+  {% endfor %}
+</aside>
+
+<script>
+  (function () {
+    const toggle = document.getElementById("table-drawer-toggle");
+    const drawer = document.getElementById("table-drawer");
+    const iconClosed = document.getElementById("table-drawer-icon-closed");
+    const iconOpen = document.getElementById("table-drawer-icon-open");
+
+    let isOpen = false;
+    toggle.addEventListener("click", () => {
+      isOpen = !isOpen;
+      drawer.classList.toggle("translate-x-full", !isOpen);
+      drawer.classList.toggle("translate-x-0", isOpen);
+      iconClosed.classList.toggle("hidden", isOpen);
+      iconOpen.classList.toggle("hidden", !isOpen);
+      toggle.style.right = isOpen ? "13rem" : "0px";
+    });
+  })();
+</script>
+{% endblock %}

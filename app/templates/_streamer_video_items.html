@@ -1,0 +1,31 @@
+{% from "_icons.html" import platform_icon, refresh_icon %}
+
+{% for item in streamer_items %}
+<div class="video-card flex flex-col gap-2 transition-transform duration-200 hover:scale-105" data-platform="{{ item.platform }}">
+  <a
+    href="/video/{{ item.id }}"
+    class="relative aspect-video bg-mist dark:bg-neutral-800 border-2 border-cloud dark:border-neutral-700 block bg-cover bg-center"
+    {% if item.thumbnail_url %}style="background-image: url('{{ item.thumbnail_url }}');"{% endif %}
+  >
+    {{ platform_icon(item.platform, "absolute top-1 right-1 w-4 h-4 fill-white drop-shadow") }}
+  </a>
+  <div>
+    <a href="/video/{{ item.id }}" class="text-charcoal dark:text-cloud text-sm line-clamp-2 block">{{ item.title }}</a>
+    <p class="text-xs text-ink dark:text-stone mt-1">{{ item.published_at }}</p>
+  </div>
+</div>
+{% endfor %}
+
+{% if has_more_videos %}
+<div
+  class="col-span-full h-8 flex items-center justify-center"
+  hx-get="/streamer/{{ creator_id }}/videos?page={{ next_video_page }}"
+  hx-trigger="intersect once threshold:0.1"
+  hx-indicator="#video-load-indicator-{{ next_video_page }}"
+  hx-swap="outerHTML"
+>
+  <span id="video-load-indicator-{{ next_video_page }}" class="htmx-indicator" role="status" aria-label="載入更多影片">
+    {{ refresh_icon("htmx-loading-icon w-4 h-4 fill-ink dark:fill-stone") }}
+  </span>
+</div>
+{% endif %}

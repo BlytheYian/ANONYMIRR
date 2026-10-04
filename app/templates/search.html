@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <div class="flex items-end justify-between gap-4 mb-5">
+    <div>
+      <h1 class="text-sm text-charcoal dark:text-cloud">影片搜尋</h1>
+      {% if search_query %}
+      <p class="mt-1 text-xs text-ink dark:text-stone">「{{ search_query }}」共 {{ result_count }} 筆結果</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if results %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    {% include "_search_video_cards.html" %}
+  </div>
+  {% elif search_query %}
+  <p class="text-xs text-ink dark:text-stone">找不到相關影片</p>
+  {% else %}
+  <p class="text-xs text-ink dark:text-stone">請在上方輸入影片、創作者、帳號、合作者、平台或群組名稱。</p>
+  {% endif %}
+</div>
+{% endblock %}

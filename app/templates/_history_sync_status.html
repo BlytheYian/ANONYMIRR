@@ -1,0 +1,129 @@
+{% from "_icons.html" import refresh_icon %}
+
+<div class="border-2 border-cloud dark:border-neutral-700">
+  <div class="flex items-center justify-between px-4 py-3">
+    <div class="text-sm text-charcoal dark:text-cloud">排程行程</div>
+    <button
+      type="button"
+      aria-label="更新所有排程行程"
+      title="更新所有排程行程"
+      class="htmx-refresh-button p-1"
+      hx-post="/settings/background-jobs/run-all"
+      hx-target="#history-sync-status"
+      hx-swap="innerHTML"
+    >{{ refresh_icon("w-4 h-4 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}</button>
+  </div>
+  <div class="border-t-2 border-cloud dark:border-neutral-700 divide-y divide-cloud dark:divide-neutral-700">
+    {% for job in background_jobs %}
+      <div class="px-4 py-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-sm text-charcoal dark:text-cloud">{{ job.name }}</div>
+            <div class="mt-1 text-[11px] text-ink dark:text-stone">{{ job.schedule }}</div>
+          </div>
+          <div class="shrink-0 flex items-center gap-3 text-xs">
+            <span class="{% if job.state == 'error' %}text-red-500{% elif job.state == 'running' or job.state == 'queued' %}text-charcoal dark:text-cloud{% else %}text-ink dark:text-stone{% endif %}">
+              {% if job.state == "running" %}執行中
+              {% elif job.state == "queued" %}等待執行
+              {% elif job.state == "error" %}執行失敗
+              {% elif job.state == "idle" %}等待下次排程
+              {% else %}尚未執行{% endif %}
+            </span>
+            <button
+              type="button"
+              aria-label="立即更新 {{ job.name }}"
+              title="立即更新 {{ job.name }}"
+              class="htmx-refresh-button p-1 disabled:opacity-40"
+              hx-post="/settings/background-jobs/{{ job.id }}/run"
+              hx-target="#history-sync-status"
+              hx-swap="innerHTML"
+              {% if job.state == "running" or job.state == "queued" %}disabled{% endif %}
+            >{{ refresh_icon("w-3.5 h-3.5 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}</button>
+          </div>
+        </div>
+        {% if job.detail %}<div class="mt-2 text-[11px] text-ink dark:text-stone">{{ job.detail }}</div>{% endif %}
+        {% if job.error %}<div class="mt-2 text-[11px] text-red-500 break-all">{{ job.error }}</div>{% endif %}
+        {% if job.total is defined and job.total %}
+          <div class="mt-2">
+            <div class="flex items-center justify-between gap-3 text-[10px] text-ink dark:text-stone">
+              <span>已處理 {{ job.processed }} / {{ job.total }}，成功 {{ job.succeeded }}</span>
+              <span>{{ job.percentage }}%</span>
+            </div>
+            <div class="mt-1 h-1.5 bg-cloud dark:bg-neutral-700 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.percentage }}">
+              <div class="h-full bg-charcoal dark:bg-cloud transition-[width] duration-300" style="width: {{ job.percentage }}%"></div>
+            </div>
+            {% if job.current_item %}
+              <div class="mt-1 text-[10px] text-stone truncate" title="{{ job.current_item }}">目前：{{ job.current_item }}</div>
+            {% endif %}
+          </div>
+        {% endif %}
+        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-stone">
+          {% if job.finished_at %}<span>上次完成 {{ job.finished_at }}</span>{% endif %}
+          {% if job.next_run_at %}<span>下次執行 {{ job.next_run_at }}</span>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="mt-3 border-2 border-cloud dark:border-neutral-700">
+  <div class="flex items-center justify-between px-4 py-3">
+    <div>
+      <div class="text-sm text-charcoal dark:text-cloud">歷史影片</div>
+      <div class="mt-1 text-[11px] text-ink dark:text-stone">
+        已完成 {{ history_complete }} / {{ history_total }} 個頻道
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="text-xs text-ink dark:text-stone">
+        {% if history_running %}{{ history_running }} 個執行中{% else %}目前沒有執行中任務{% endif %}
+      </div>
+      <button
+        type="button"
+        aria-label="更新未完成的歷史影片"
+        title="更新未完成的歷史影片"
+        class="htmx-refresh-button p-1"
+        hx-post="/settings/background-jobs/history_backfill/run"
+        hx-target="#history-sync-status"
+        hx-swap="innerHTML"
+      >{{ refresh_icon("w-4 h-4 fill-ink dark:fill-stone hover:fill-charcoal dark:hover:fill-cloud") }}</button>
+    </div>
+  </div>
+
+  {% if history_rows %}
+    <div class="border-t-2 border-cloud dark:border-neutral-700 divide-y divide-cloud dark:divide-neutral-700">
+      {% for row in history_rows %}
+        <div class="px-4 py-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm text-charcoal dark:text-cloud truncate">{{ row.name }}</div>
+              <div class="mt-1 text-[11px] text-ink dark:text-stone">
+                {{ row.platform|upper }} · {{ row.cursor }}
+                {% if row.pages %} · 本輪 {{ row.pages }} 頁{% endif %}
+                {% if row.added %} · 新增 {{ row.added }} 支{% endif %}
+              </div>
+            </div>
+            <div class="shrink-0 text-xs {% if row.state == 'error' %}text-red-500{% elif row.state == 'running' or row.state == 'queued' %}text-charcoal dark:text-cloud{% else %}text-ink dark:text-stone{% endif %}">
+              {% if row.state == "running" %}更新中
+              {% elif row.state == "queued" %}等待中
+              {% elif row.state == "error" %}等待重試
+              {% elif row.state == "complete" %}已完成
+              {% elif row.state == "stopped" %}已停止
+              {% else %}等待排程{% endif %}
+            </div>
+          </div>
+          {% if row.error %}
+            <div class="mt-2 text-[11px] text-red-500 break-all">{{ row.error }}</div>
+          {% endif %}
+          {% if row.updated_at %}
+            <div class="mt-1 text-[10px] text-stone">最後更新 {{ row.updated_at }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="border-t-2 border-cloud dark:border-neutral-700 px-4 py-3 text-xs text-ink dark:text-stone">
+      所有頻道的歷史影片皆已補齊。
+    </div>
+  {% endif %}
+</div>

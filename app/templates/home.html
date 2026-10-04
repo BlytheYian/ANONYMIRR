@@ -57,10 +57,42 @@
         </a>
         <div>
           <a href="/video/{{ item.id }}" class="text-charcoal dark:text-cloud text-sm line-clamp-2 block">{{ item.title }}</a>
-          <a href="/streamer/{{ item.creator_id }}" class="flex items-center gap-1 mt-1 w-fit">
-            <span class="w-4 h-4 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.55rem] text-charcoal dark:text-cloud shrink-0">{{ item.author[0] }}</span>
-            <p class="text-xs text-ink dark:text-stone truncate">{{ item.author }}</p>
-          </a>
+          <div class="flex items-center gap-1 mt-1 min-w-0">
+            <div class="flex items-center {% if item.collaborators %}-space-x-1{% endif %} shrink-0">
+              {% set avatar_classes = "w-4 h-4 pixel-circle bg-mist dark:bg-neutral-700 flex items-center justify-center text-[0.5rem] text-charcoal dark:text-cloud overflow-hidden" ~ (" border border-white dark:border-neutral-900" if item.collaborators else "") %}
+              <a href="/streamer/{{ item.creator_id }}" class="{{ avatar_classes }}" title="{{ item.author }}">
+                {% if item.author_avatar_url %}
+                <img src="{{ item.author_avatar_url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                {{ item.author[0] }}
+                {% endif %}
+              </a>
+              {% for collab in item.collaborators[:2] %}
+              {% if collab.id %}
+              <a href="/streamer/{{ collab.id }}" class="{{ avatar_classes }}" title="{{ collab.name }}">
+                {% if collab.avatar_url %}
+                <img src="{{ collab.avatar_url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                {{ collab.name[0] }}
+                {% endif %}
+              </a>
+              {% else %}
+              <span class="{{ avatar_classes }}" title="{{ collab.name }}">
+                {% if collab.avatar_url %}
+                <img src="{{ collab.avatar_url }}" alt="" class="w-full h-full object-cover">
+                {% else %}
+                {{ collab.name[0] }}
+                {% endif %}
+              </span>
+              {% endif %}
+              {% endfor %}
+            </div>
+            <a href="/streamer/{{ item.creator_id }}" class="min-w-0">
+              <p class="text-xs text-ink dark:text-stone truncate">
+                {{ item.author }}{% if item.collaborators %} 等 {{ item.collaborators | length + 1 }} 人{% endif %}
+              </p>
+            </a>
+          </div>
           <p class="text-xs text-ink dark:text-stone">{{ item.published_at }}</p>
         </div>
       </div>

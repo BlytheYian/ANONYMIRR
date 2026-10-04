@@ -40,7 +40,7 @@
         <input
           type="url"
           name="avatar_url"
-          value="{{ person.avatar_url or '' }}"
+          value="{{ person.raw_avatar_url or '' }}"
           placeholder="頭像網址"
           class="w-full text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600"
         >
@@ -69,7 +69,10 @@
     </div>
 
     <div class="border-2 border-t-0 border-cloud dark:border-neutral-700 p-4 flex flex-col gap-2">
-      <h2 class="text-sm text-charcoal dark:text-cloud mb-1">頻道</h2>
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="text-sm text-charcoal dark:text-cloud">頻道</h2>
+        <button type="button" id="edit-add-link-row" class="text-xs text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud">+ 手動新增</button>
+      </div>
 
       <div class="relative mb-1">
         <input
@@ -102,6 +105,24 @@
   </form>
 </aside>
 
+<template id="manual-link-entry-template">
+  <div class="link-entry flex flex-col gap-1 pb-2 border-b border-cloud dark:border-neutral-700 last:border-0 last:pb-0" draggable="true">
+    <div class="flex items-center gap-1">
+      <span class="drag-handle shrink-0 text-ink dark:text-stone cursor-move select-none" aria-hidden="true">⠿</span>
+      <select name="link_platform" class="shrink-0 text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-1 py-1 focus:outline-none">
+        <option value="YouTube">YouTube</option>
+        <option value="Bilibili">Bilibili</option>
+        <option value="Twitch">Twitch</option>
+      </select>
+      <input type="text" name="link_account_name" placeholder="帳號名稱" class="flex-1 min-w-0 text-xs border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-charcoal dark:text-cloud px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+      <button type="button" class="remove-link shrink-0 text-ink dark:text-stone hover:text-charcoal dark:hover:text-cloud" aria-label="刪除">×</button>
+    </div>
+    <input type="url" name="link_url" placeholder="連結網址" class="w-full text-[0.65rem] border-2 border-cloud dark:border-neutral-700 bg-white dark:bg-neutral-800 text-ink dark:text-stone px-2 py-1 focus:outline-none placeholder:text-stone dark:placeholder:text-neutral-600">
+    <input type="hidden" name="link_avatar_url">
+    <input type="hidden" name="link_follower_count">
+  </div>
+</template>
+
 <template id="link-entry-template">
   <div class="link-entry flex items-center gap-1.5 pb-2 border-b border-cloud dark:border-neutral-700 last:border-0 last:pb-0" draggable="true">
     <span class="drag-handle shrink-0 text-ink dark:text-stone cursor-move select-none" aria-hidden="true">⠿</span>
@@ -124,6 +145,7 @@
     const submitBtn = document.getElementById("streamer-edit-submit");
     const list = document.getElementById("links-list");
     const template = document.getElementById("link-entry-template");
+    const manualTemplate = document.getElementById("manual-link-entry-template");
     const searchInput = document.getElementById("edit-search-input");
     const searchResults = document.getElementById("edit-search-results");
     let draggingEntry = null;
@@ -272,6 +294,14 @@
       bindEntry(clone);
       list.appendChild(clone);
     }
+
+    function addManualLinkRow() {
+      const clone = manualTemplate.content.firstElementChild.cloneNode(true);
+      bindEntry(clone);
+      list.appendChild(clone);
+    }
+
+    document.getElementById("edit-add-link-row").addEventListener("click", () => addManualLinkRow());
 
     searchResults.addEventListener("click", (e) => {
       const item = e.target.closest(".search-account-item");

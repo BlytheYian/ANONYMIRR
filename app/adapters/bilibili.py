@@ -1,10 +1,17 @@
 import hashlib
+import json
+import struct
 import time
 import urllib.parse
+import zlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+import brotli
 import requests
+import websocket
+
+from app.adapters.common import HistoryPage
 
 '''
     python -m app.adapters.bilibili <name>
@@ -14,7 +21,6 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36 Edg/89.0.774.63",
 }
 REQUEST_TIMEOUT = 10
-
 MIXIN_KEY_ENC_TAB = [
     46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49,
     33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40,
@@ -182,17 +188,24 @@ def search_users(keyword: str, limit: int = 10) -> list[UserResult]:
 
 
 def fetch_recent_videos(mid: int, limit: int = 15, max_attempts: int = 3) -> list[VideoEntry]:
+    return fetch_video_history_page(mid, "1", limit, max_attempts).entries
+
+
+def fetch_video_history_page(
+    mid: int,
+    cursor: str | None = None,
+    page_size: int = 15,
+    max_attempts: int = 3,
+) -> HistoryPage:
     session = requests.Session()
     session.headers.update(HEADERS)
-
     buvid3, buvid4 = _get_buvid(session)
     img_key, sub_key = _get_wbi_keys(session)
     mixin_key = _get_mixin_key(img_key, sub_key)
-
     base_params = {
         "mid": mid,
-        "pn": 1,
-        "ps": limit,
+        "pn": int(cursor or "1"),
+        "ps": page_size,
         "tid": 0,
         "order": "pubdate",
         "keyword": "",
@@ -220,10 +233,13 @@ def fetch_recent_videos(mid: int, limit: int = 15, max_attempts: int = 3) -> lis
     resp.raise_for_status()
     data = resp.json()
     if data.get("code") != 0:
-        return []
+        raise RuntimeError(
+            f"Bilibili video history failed ({data.get('code')}): {data.get('message')}"
+        )
 
     entries = []
-    for item in data["data"]["list"]["vlist"][:limit]:
+    vlist = data["data"]["list"].get("vlist", [])
+    for item in vlist:
         entries.append(
             VideoEntry(
                 external_id=item["bvid"],
@@ -233,14 +249,111 @@ def fetch_recent_videos(mid: int, limit: int = 15, max_attempts: int = 3) -> lis
                 thumbnail_url=item["pic"],
             )
         )
+    page = data["data"].get("page", {})
+    page_number = int(cursor or "1")
+    total = int(page.get("count") or 0)
+    is_complete = not vlist or page_number * page_size >= total
+    return HistoryPage(
+        entries=entries,
+        next_cursor=None if is_complete else str(page_number + 1),
+        is_complete=is_complete,
+    )
+
+
+@dataclass
+class DynamicEntry:
+    id_str: str
+    text: str
+    url: str
+    published_at: datetime
+
+
+def fetch_dynamics(mid: int, limit: int = 5, max_attempts: int = 5) -> list[DynamicEntry]:
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    buvid3, buvid4 = _get_buvid(session)
+    img_key, sub_key = _get_wbi_keys(session)
+    mixin_key = _get_mixin_key(img_key, sub_key)
+
+    base_params = {
+        "host_mid": mid,
+        "offset": "",
+        "timezone_offset": -480,
+        "features": "itemOpusStyle",
+        **DEVICE_FINGERPRINT_PARAMS,
+    }
+
+    resp = None
+    data = None
+    for attempt in range(max_attempts):
+        params = _sign_params(base_params, mixin_key)
+        resp = session.get(
+            "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space",
+            params=params,
+            headers={
+                "origin": "https://space.bilibili.com",
+                "referer": f"https://space.bilibili.com/{mid}/dynamic",
+                "accept": "application/json, text/plain, */*",
+                "cookie": f"buvid3={buvid3};buvid4={buvid4}",
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+        data = resp.json()
+        if data.get("code") == 0:
+            break
+        if attempt < max_attempts - 1:
+            time.sleep(2)
+
+    if not data or data.get("code") != 0:
+        return []
+
+    entries = []
+    for item in data["data"]["items"][:limit]:
+        author = item.get("modules", {}).get("module_author", {})
+        dynamic = item.get("modules", {}).get("module_dynamic", {})
+        desc = dynamic.get("desc") or {}
+        major = dynamic.get("major") or {}
+        text = desc.get("text") or ""
+        if not text:
+            archive = major.get("archive")
+            opus = major.get("opus")
+            draw = major.get("draw")
+            if archive:
+                text = archive.get("title", "")
+            elif opus:
+                text = (opus.get("summary") or {}).get("text", "")
+            elif draw:
+                text = f"[圖片動態 x{len(draw.get('items', []))}]"
+        id_str = item.get("id_str", "")
+        pub_ts = author.get("pub_ts")
+        entries.append(
+            DynamicEntry(
+                id_str=id_str,
+                text=text,
+                url=f"https://t.bilibili.com/{id_str}",
+                published_at=datetime.fromtimestamp(pub_ts, tz=timezone.utc) if pub_ts else datetime.now(timezone.utc),
+            )
+        )
     return entries
 
 
 def fetch_video_details(bvid: str) -> VideoDetails | None:
-    resp = requests.get(
-        "https://api.bilibili.com/x/web-interface/view",
-        params={"bvid": bvid},
-        headers=HEADERS,
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    buvid3, buvid4 = _get_buvid(session)
+    img_key, sub_key = _get_wbi_keys(session)
+    mixin_key = _get_mixin_key(img_key, sub_key)
+
+    params = _sign_params({"bvid": bvid}, mixin_key)
+    resp = session.get(
+        "https://api.bilibili.com/x/web-interface/wbi/view",
+        params=params,
+        headers={
+            "referer": f"https://www.bilibili.com/video/{bvid}",
+            "cookie": f"buvid3={buvid3};buvid4={buvid4}",
+        },
         timeout=REQUEST_TIMEOUT,
     )
     resp.raise_for_status()
@@ -263,20 +376,22 @@ def fetch_video_details(bvid: str) -> VideoDetails | None:
     )
 
 
-def fetch_comments(aid: int, limit: int = 15) -> list[Comment]:
+def fetch_collaborator_mids(bvid: str) -> list[tuple[str, bool, str | None]]:
     session = requests.Session()
     session.headers.update(HEADERS)
 
+    buvid3, buvid4 = _get_buvid(session)
     img_key, sub_key = _get_wbi_keys(session)
     mixin_key = _get_mixin_key(img_key, sub_key)
 
-    params = _sign_params(
-        {"type": 1, "mode": 3, "oid": aid, "plat": 1, "web_location": 1315875},
-        mixin_key,
-    )
+    params = _sign_params({"bvid": bvid}, mixin_key)
     resp = session.get(
-        "https://api.bilibili.com/x/v2/reply/wbi/main",
+        "https://api.bilibili.com/x/web-interface/wbi/view",
         params=params,
+        headers={
+            "referer": f"https://www.bilibili.com/video/{bvid}",
+            "cookie": f"buvid3={buvid3};buvid4={buvid4}",
+        },
         timeout=REQUEST_TIMEOUT,
     )
     resp.raise_for_status()
@@ -284,19 +399,66 @@ def fetch_comments(aid: int, limit: int = 15) -> list[Comment]:
     if data.get("code") != 0:
         return []
 
-    comments = []
-    for item in data["data"].get("replies", [])[:limit]:
-        member = item["member"]
-        comments.append(
-            Comment(
-                author=member["uname"],
-                author_mid=int(member["mid"]),
-                content=item["content"]["message"],
-                like_count=item.get("like", 0),
-                published_at=datetime.fromtimestamp(item["ctime"], tz=timezone.utc),
-                reply_count=item.get("rcount", 0),
-            )
+    staff = data["data"].get("staff")
+    if not staff:
+        return []
+    return [
+        (str(member["mid"]), member.get("title") == "UP主", member.get("title"))
+        for member in staff
+    ]
+
+
+COMMENT_PAGE_LIMIT = 500
+
+
+def fetch_comments(aid: int, limit: int = COMMENT_PAGE_LIMIT) -> list[Comment]:
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    img_key, sub_key = _get_wbi_keys(session)
+    mixin_key = _get_mixin_key(img_key, sub_key)
+
+    comments: list[Comment] = []
+    offset: str | None = None
+    while len(comments) < limit:
+        base_params = {"type": 1, "mode": 3, "oid": aid, "plat": 1, "web_location": 1315875}
+        if offset:
+            base_params["pagination_str"] = json.dumps({"offset": offset}, separators=(",", ":"))
+        params = _sign_params(base_params, mixin_key)
+        resp = session.get(
+            "https://api.bilibili.com/x/v2/reply/wbi/main",
+            params=params,
+            timeout=REQUEST_TIMEOUT,
         )
+        resp.raise_for_status()
+        data = resp.json()
+        if data.get("code") != 0:
+            break
+
+        replies = data["data"].get("replies") or []
+        for item in replies:
+            member = item["member"]
+            comments.append(
+                Comment(
+                    author=member["uname"],
+                    author_mid=int(member["mid"]),
+                    content=item["content"]["message"],
+                    like_count=item.get("like", 0),
+                    published_at=datetime.fromtimestamp(item["ctime"], tz=timezone.utc),
+                    reply_count=item.get("rcount", 0),
+                )
+            )
+            if len(comments) >= limit:
+                break
+
+        cursor = data["data"].get("cursor") or {}
+        if cursor.get("is_end") or not replies:
+            break
+        offset = cursor.get("pagination_reply", {}).get("next_offset")
+        if not offset:
+            break
+        time.sleep(1.5)
+
     return comments
 
 
@@ -343,6 +505,111 @@ def fetch_user_info(mid: int) -> UserInfo | None:
     )
 
 
+DANMAKU_HEARTBEAT_INTERVAL = 25
+
+
+def _get_danmu_info(room_id: int, session: requests.Session, max_attempts: int = 5) -> tuple[str, dict, str]:
+    buvid3, buvid4 = _get_buvid(session)
+    img_key, sub_key = _get_wbi_keys(session)
+    mixin_key = _get_mixin_key(img_key, sub_key)
+
+    base_params = {"id": room_id, "type": 0, **DEVICE_FINGERPRINT_PARAMS}
+    resp = None
+    for attempt in range(max_attempts):
+        params = _sign_params(base_params, mixin_key)
+        resp = session.get(
+            "https://api.live.bilibili.com/xlive/web-room/v1/index/getDanmuInfo",
+            params=params,
+            headers={
+                "origin": "https://live.bilibili.com",
+                "referer": f"https://live.bilibili.com/{room_id}",
+                "cookie": f"buvid3={buvid3};buvid4={buvid4}",
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+        if resp.status_code == 200 and resp.json().get("code") == 0:
+            break
+        if attempt < max_attempts - 1:
+            time.sleep(1.5)
+
+    resp.raise_for_status()
+    data = resp.json()
+    if data.get("code") != 0:
+        raise RuntimeError(f"getDanmuInfo failed: {data.get('message')}")
+    return data["data"]["token"], data["data"]["host_list"][0], buvid3
+
+
+def _pack_danmaku_frame(operation: int, body: bytes, protocol_version: int = 1) -> bytes:
+    header = struct.pack(">IHHII", 16 + len(body), 16, protocol_version, operation, 1)
+    return header + body
+
+
+def _unpack_danmaku_frame(raw: bytes) -> list[tuple[int, int, bytes]]:
+    packets = []
+    offset = 0
+    while offset < len(raw):
+        packet_length, header_length, protocol_version, operation, _seq = struct.unpack(">IHHII", raw[offset:offset + 16])
+        payload = raw[offset + header_length:offset + packet_length]
+        packets.append((protocol_version, operation, payload))
+        offset += packet_length
+    return packets
+
+
+def fetch_live_danmaku(room_id: int):
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    token, host, buvid3 = _get_danmu_info(room_id, session)
+
+    ws = websocket.create_connection(f"wss://{host['host']}:{host['wss_port']}/sub", timeout=REQUEST_TIMEOUT)
+    auth_body = json.dumps({
+        "uid": 0,
+        "roomid": room_id,
+        "protover": 3,
+        "buvid": buvid3,
+        "platform": "web",
+        "type": 2,
+        "key": token,
+    }).encode()
+    ws.send(_pack_danmaku_frame(7, auth_body), websocket.ABNF.OPCODE_BINARY)
+    ws.recv()  # auth reply, discarded (a failed auth just yields no further messages)
+
+    last_heartbeat = time.time()
+    try:
+        while True:
+            if time.time() - last_heartbeat > DANMAKU_HEARTBEAT_INTERVAL:
+                ws.send(_pack_danmaku_frame(2, b""), websocket.ABNF.OPCODE_BINARY)
+                last_heartbeat = time.time()
+
+            try:
+                ws.settimeout(5)
+                raw = ws.recv()
+            except websocket.WebSocketTimeoutException:
+                continue
+            except websocket.WebSocketConnectionClosedException:
+                return
+
+            for protocol_version, operation, payload in _unpack_danmaku_frame(raw):
+                if operation != 5:
+                    continue
+                if protocol_version == 0:
+                    messages_raw = [payload]
+                else:
+                    decompressed = zlib.decompress(payload) if protocol_version == 2 else brotli.decompress(payload)
+                    messages_raw = [
+                        sub_payload for _, sub_op, sub_payload in _unpack_danmaku_frame(decompressed) if sub_op == 5
+                    ]
+                for message_raw in messages_raw:
+                    try:
+                        message = json.loads(message_raw.decode("utf-8"))
+                    except Exception:
+                        continue
+                    if message.get("cmd", "").startswith("DANMU_MSG"):
+                        info = message["info"]
+                        yield info[2][1], info[1]
+    finally:
+        ws.close()
+
+
 if __name__ == "__main__":
     import sys
 
@@ -366,11 +633,28 @@ if __name__ == "__main__":
         print(f"  [{i}] {video.published_at}  {video.external_id}  {video.title}")
 
     print(f"\n[live] {mid}")
-    for uid, status in fetch_live_status([mid]).items():
+    live_statuses = fetch_live_status([mid])
+    for uid, status in live_statuses.items():
         print(f"  {uid}: {status}")
+
+    live_status = live_statuses.get(mid)
+    if live_status and live_status.is_live and live_status.room_id:
+        print(f"\n[danmaku] room {live_status.room_id} (Ctrl+C 停止)")
+        try:
+            for author, message in fetch_live_danmaku(live_status.room_id):
+                print(f"  {author}: {message}")
+        except KeyboardInterrupt:
+            print("\n  已停止")
 
     print(f"\n[user info] {mid}")
     print(f"  {fetch_user_info(mid)}")
+
+    print(f"\n[dynamics] {mid}")
+    dynamics = fetch_dynamics(mid, limit=5)
+    if not dynamics:
+        print("  (empty — anonymous request likely rate-limited/risk-blocked, try again later)")
+    for i, dyn in enumerate(dynamics):
+        print(f"  [{i}] {dyn.published_at}  {dyn.id_str}  {dyn.text[:40]}")
 
     if not videos:
         sys.exit(0)
